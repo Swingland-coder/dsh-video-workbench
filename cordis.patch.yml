@@ -1,0 +1,10 @@
+# dsh-video-workbench：视频工作台（Host 半片 + Web 半片同包）
+# 引擎默认自动探测（配置 → 界面设置 → 环境变量 → 托管目录 → PATH 里的 vw）。
+# 需要固定引擎目录或额外扫描根目录时取消下面的注释：
+- insert:
+    - id: video-workbench
+      name: 'dsh-video-workbench'
+      # config:
+      #   engine: /absolute/path/to/video-make-master
+      #   roots:
+      #     - /absolute/path/to/your/video-projects

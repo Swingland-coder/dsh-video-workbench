@@ -1,0 +1,434 @@
+// Host 侧 HTTP 接口：/video-workbench/api/*。
+// 每个请求先走 DSH connection 的 Host/Origin + 浏览器凭证检查；拿不到该服务一律拒绝。
+import { existsSync } from 'node:fs'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
+import { ENGINE_REPO, childEnv, engineEntry, installTooling, isEngineDir, resolveEngine } from './engine.js'
+import { isPreviewable, streamFile } from './files.js'
+import { Jobs } from './jobs.js'
+import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
+import { renderSkillBody, skillSummary } from './skill.js'
+import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
+
+export const VERSION = '0.1.0'
+
+const PREFIX = '/video-workbench'
+const MAX_BODY = 8_000_000
+const MAX_TEXT = 4_000_000
+const SCAN_TTL_MS = 2000
+const MAX_ROOTS = 20
+
+const TEXT_RE = /^[\w\u4e00-\u9fa5 .,:：，、-]{0,60}$/
+const ID_RE = /^[A-Za-z0-9._-]{1,40}$/
+
+/**
+ * 允许在工作台里运行的 vw 命令。positional 全部按路径处理并校验在授权根目录内，
+ * flags 只接受这里列出的键，取值按类型校验。
+ */
+const COMMANDS = {
+  doctor: { positional: 0 },
+  catalog: { positional: 0, flags: { '--intent': 'text', '--shot': 'text' } },
+  check: { positional: 1 },
+  build: { positional: 1, flags: { '--mute': 'bool' } },
+  snap: { positional: 1, flags: { '--beat': 'id' } },
+  see: { positional: 1 },
+  render: { positional: 1, flags: { '--draft': 'bool' } },
+  cut: { positional: 1 },
+  transcript: { positional: 1 },
+  talk: { positional: 1, flags: { '--mute': 'bool' } },
+  demo: { positional: 1, flags: { '--mute': 'bool' } },
+  annotate: { positional: 1, flags: { '--force': 'bool' } },
+  init: { positional: 2, flags: { '--images': 'path' } },
+  footage: { positional: 2, flags: { '--no-llm': 'bool' } },
+  screens: { positional: 2, variadic: true },
+}
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+function json(res, status, body) {
+  if (res.headersSent) {
+    res.end()
+    return
+  }
+  res.statusCode = status
+  res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('cache-control', 'no-store')
+  res.end(JSON.stringify(body))
+}
+
+async function readJson(req, limit = MAX_BODY) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > limit) throw fail(413, '请求内容太大')
+    chunks.push(chunk)
+  }
+  const raw = Buffer.concat(chunks)
+  if (!raw.length) return {}
+  try {
+    return JSON.parse(raw.toString('utf8'))
+  } catch {
+    throw fail(400, '请求不是有效的 JSON')
+  }
+}
+
+function decodeSegment(value) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    throw fail(400, '路径不合法')
+  }
+}
+
+/** 鉴权：Web 服务不会替插件路由检查 Host/Origin 和登录凭证，必须自己调 connection。 */
+function authorize(ctx, req) {
+  const connection = ctx.get('connection')
+  if (typeof connection?.requestRejection !== 'function') return 403
+  return connection.requestRejection({ headers: req.headers }) || undefined
+}
+
+/** 插件运行时状态：设置、任务、扫描缓存。 */
+export function createState(ctx, config = {}) {
+  const settingsFile = join(workbenchHome(), 'settings.json')
+  const saved = readJsonSafe(settingsFile, {})
+  const state = {
+    ctx,
+    config: isObject(config) ? config : {},
+    settings: isObject(saved) ? saved : {},
+    settingsFile,
+    jobs: new Jobs({ ctx }),
+    scanCache: null,
+
+    engine() {
+      return resolveEngine({ config: state.config, settings: state.settings })
+    },
+
+    /** 授权根目录：DSH 工作区 + 用户在界面里添加的目录 + 插件配置；都没有时退回启动目录。 */
+    roots() {
+      const roots = new Set()
+      const registry = ctx?.get ? ctx.get('workspaceRegistry') : null
+      if (registry && typeof registry.list === 'function') {
+        try {
+          for (const workspace of registry.list()) {
+            if (workspace?.path) roots.add(realpathDeep(workspace.path))
+          }
+        } catch {
+          /* 工作区注册表不可用时忽略 */
+        }
+      }
+      for (const dir of state.settings.roots ?? []) {
+        if (typeof dir === 'string' && dir.trim()) roots.add(realpathDeep(dir))
+      }
+      for (const dir of state.config.roots ?? []) {
+        if (typeof dir === 'string' && dir.trim()) roots.add(realpathDeep(dir))
+      }
+      let list = [...roots].filter((dir) => existsSync(dir))
+      if (!list.length) {
+        const cwd = realpathDeep(process.cwd())
+        if (existsSync(cwd)) list = [cwd]
+      }
+      return list.slice(0, MAX_ROOTS)
+    },
+
+    async saveSettings(patch) {
+      state.settings = { ...state.settings, ...patch }
+      await mkdir(dirname(settingsFile), { recursive: true })
+      await writeFile(settingsFile, JSON.stringify(state.settings, null, 2), 'utf8')
+      state.scanCache = null
+      return state.settings
+    },
+
+    dispose() {
+      state.jobs.dispose()
+    },
+  }
+  return state
+}
+
+async function scan(state, roots) {
+  const key = roots.join('|')
+  const now = Date.now()
+  if (state.scanCache && state.scanCache.key === key && now - state.scanCache.at < SCAN_TTL_MS) {
+    return state.scanCache.result
+  }
+  const result = await scanProjects(roots)
+  state.scanCache = { key, at: now, result }
+  return result
+}
+
+/** 把 { cmd, dir, args } 校验成一条可执行的 vw 命令。 */
+function buildCommand(body, roots) {
+  const cmd = String(body.cmd || '')
+  const spec = COMMANDS[cmd]
+  if (!spec) throw fail(400, `不支持的命令：${cmd}`)
+  const dir = resolveInsideRoots(roots, body.dir, { mustExist: true })
+  const rawArgs = Array.isArray(body.args) ? body.args.map((item) => String(item)) : []
+
+  const positional = []
+  const flags = []
+  for (let index = 0; index < rawArgs.length; index += 1) {
+    const arg = rawArgs[index]
+    if (!arg.startsWith('--')) {
+      positional.push(arg)
+      continue
+    }
+    const kind = spec.flags?.[arg]
+    if (!kind) throw fail(400, `不支持的参数：${arg}`)
+    if (kind === 'bool') {
+      flags.push(arg)
+      continue
+    }
+    const value = rawArgs[index + 1]
+    if (typeof value !== 'string' || !value) throw fail(400, `参数 ${arg} 缺少取值`)
+    index += 1
+    if (kind === 'text') {
+      if (!TEXT_RE.test(value)) throw fail(400, `参数 ${arg} 的取值不合法`)
+      flags.push(arg, value)
+    } else if (kind === 'id') {
+      if (!ID_RE.test(value)) throw fail(400, `参数 ${arg} 的取值不合法`)
+      flags.push(arg, value)
+    } else {
+      flags.push(arg, resolveInsideRoots(roots, resolve(dir, value)))
+    }
+  }
+
+  const max = spec.variadic ? Number.POSITIVE_INFINITY : spec.positional
+  if (positional.length < spec.positional || positional.length > max) {
+    throw fail(400, `命令 ${cmd} 需要 ${spec.positional} 个路径参数`)
+  }
+  const paths = positional.map((value) => resolveInsideRoots(roots, resolve(dir, value)))
+  if (cmd === 'init' && !existsSync(dirname(paths[1]))) throw fail(400, '目标工程目录的上一级不存在')
+  return { cmd, dir, args: [...paths, ...flags], paths }
+}
+
+async function stateRoute(state, res) {
+  const engine = state.engine()
+  const roots = state.roots()
+  const result = await scan(state, roots)
+  json(res, 200, {
+    version: VERSION,
+    engine: {
+      ok: engine.ok,
+      source: engine.source,
+      dir: engine.dir,
+      version: engine.version,
+      deps: engine.deps,
+      managed: engine.managed,
+      tried: engine.tried,
+    },
+    roots,
+    settings: {
+      engine: state.settings.engine || '',
+      roots: state.settings.roots || [],
+    },
+    projects: result.projects,
+    scan: { truncated: result.truncated, errors: result.errors.slice(0, 5) },
+    jobs: state.jobs.list(10),
+    commands: Object.keys(COMMANDS),
+  })
+}
+
+async function settingsRoute(state, req, res) {
+  const body = await readJson(req)
+  if (!isObject(body)) throw fail(400, '请求体必须是 JSON 对象')
+  const patch = {}
+  if (typeof body.engine === 'string') {
+    const value = body.engine.trim()
+    if (!value) {
+      patch.engine = ''
+    } else {
+      const dir = realpathDeep(value)
+      if (!isEngineDir(dir)) throw fail(400, '这个目录不是 video-make-master 引擎（缺少 bin/vw.mjs）')
+      patch.engine = dir
+    }
+  }
+  if (Array.isArray(body.roots)) {
+    const roots = []
+    for (const item of body.roots.slice(0, MAX_ROOTS)) {
+      if (typeof item !== 'string' || !item.trim()) continue
+      const dir = realpathDeep(item)
+      if (!existsSync(dir)) throw fail(400, `目录不存在：${item}`)
+      roots.push(dir)
+    }
+    patch.roots = [...new Set(roots)]
+  }
+  const settings = await state.saveSettings(patch)
+  json(res, 200, { ok: true, settings })
+}
+
+async function projectRoute(state, url, res) {
+  const roots = state.roots()
+  const dir = resolveInsideRoots(roots, url.searchParams.get('dir') || '', { mustExist: true })
+  json(res, 200, await readProjectDetail(dir))
+}
+
+async function projectFileRoute(state, req, res) {
+  const body = await readJson(req)
+  if (!isObject(body)) throw fail(400, '请求体必须是 JSON 对象')
+  const roots = state.roots()
+  const projectDir = resolveInsideRoots(roots, body.dir, { mustExist: true })
+  const name = String(body.name || '')
+  if (!EDITABLE_FILES.has(name)) throw fail(400, '这个文件不允许在工作台里修改')
+  if (typeof body.text !== 'string') throw fail(400, '缺少文本内容')
+  if (Buffer.byteLength(body.text, 'utf8') > MAX_TEXT) throw fail(413, '内容太大')
+  if (name.endsWith('.json')) {
+    try {
+      JSON.parse(body.text)
+    } catch (err) {
+      throw fail(400, `JSON 解析失败：${err.message}`)
+    }
+  }
+  const target = realpathDeep(join(projectDir, name))
+  if (!isUnder(projectDir, target)) throw fail(400, '路径不合法')
+  await writeFile(target, body.text, 'utf8')
+  state.scanCache = null
+  json(res, 200, { ok: true, mtime: Date.now() })
+}
+
+async function runRoute(state, req, res) {
+  const body = await readJson(req)
+  if (!isObject(body)) throw fail(400, '请求体必须是 JSON 对象')
+  const engine = state.engine()
+  if (!engine.ok) throw fail(400, '还没有找到 video-make-master 引擎')
+  const plan = buildCommand(body, state.roots())
+  const steps = [
+    {
+      cmd: process.execPath,
+      args: [engineEntry(engine.dir), plan.cmd, ...plan.args],
+      cwd: plan.dir,
+      label: `vw ${plan.cmd} ${plan.args.join(' ')}`,
+      env: childEnv(engine.dir),
+    },
+  ]
+  const projectDir =
+    plan.cmd === 'doctor' || plan.cmd === 'catalog'
+      ? null
+      : plan.cmd === 'init'
+        ? plan.paths[1]
+        : plan.paths[0]
+  const job = state.jobs.start({ title: `vw ${plan.cmd}`, steps, cwd: plan.dir, projectDir })
+  json(res, 200, { job })
+}
+
+function jobRoute(state, url, res) {
+  const job = state.jobs.get(url.searchParams.get('id') || '')
+  if (!job) throw fail(404, '任务不存在')
+  json(res, 200, { job })
+}
+
+async function jobCancelRoute(state, req, res) {
+  const body = await readJson(req)
+  if (!isObject(body)) throw fail(400, '请求体必须是 JSON 对象')
+  json(res, 200, { job: state.jobs.cancel(String(body.id || '')) })
+}
+
+async function fileRoute(state, req, res, url) {
+  const roots = state.roots()
+  const projectDir = resolveInsideRoots(roots, url.searchParams.get('dir') || '', { mustExist: true })
+  const rel = url.searchParams.get('path') || ''
+  if (!rel || rel.includes('\0')) throw fail(400, '缺少文件路径')
+  const target = realpathDeep(resolve(projectDir, rel))
+  if (!isUnder(projectDir, target)) throw fail(400, '路径不合法')
+  if (!isPreviewable(target)) throw fail(415, '这个文件类型不支持预览')
+  await streamFile(req, res, target)
+}
+
+async function engineInstallRoute(state, req, res) {
+  const body = await readJson(req)
+  if (!isObject(body) || body.confirm !== true) throw fail(400, '需要明确确认才会安装')
+  const engine = state.engine()
+  if (engine.ok && engine.source !== 'managed') throw fail(400, '当前引擎来自自定义路径，不会覆盖它')
+  const tools = installTooling()
+  if (!tools.git || !tools.npm) throw fail(400, '一键安装需要 git 和 npm')
+  const managed = engine.managed
+  const isRepo = existsSync(join(managed, '.git'))
+  if (!isRepo && existsSync(managed)) throw fail(400, `目录已存在但不是 git 仓库，请先删除：${managed}`)
+  await mkdir(dirname(managed), { recursive: true })
+  const env = { ...childEnv(null), GIT_TERMINAL_PROMPT: '0' }
+  const steps = isRepo
+    ? [{ cmd: tools.git, args: ['-C', managed, 'pull', '--ff-only'], cwd: managed, label: 'git pull --ff-only', env }]
+    : [
+        {
+          cmd: tools.git,
+          args: ['clone', '--depth', '1', ENGINE_REPO, managed],
+          cwd: dirname(managed),
+          label: `git clone --depth 1 ${ENGINE_REPO}`,
+          env,
+        },
+      ]
+  steps.push({ cmd: tools.npm, args: ['install', '--no-audit', '--no-fund'], cwd: managed, label: 'npm install', env })
+  steps.push({ cmd: tools.npm, args: ['run', 'fetch-assets'], cwd: managed, label: 'npm run fetch-assets', env })
+  const job = state.jobs.start({ title: 'install engine', steps, cwd: managed, projectDir: null })
+  json(res, 200, { job })
+}
+
+function skillRoute(state, res) {
+  const summary = skillSummary()
+  json(res, 200, { ...summary, content: renderSkillBody(state.engine()) })
+}
+
+/** 按 method + 去掉前缀后的路径分发；未匹配统一 404。 */
+async function route(ctx, state, req, res, url) {
+  const method = String(req.method || 'GET').toUpperCase()
+  const segments = url.pathname
+    .slice(PREFIX.length)
+    .replace(/^\/+|\/+$/g, '')
+    .split('/')
+    .filter(Boolean)
+    .map(decodeSegment)
+  const [api, area, ...rest] = segments
+  const notFound = () => json(res, 404, { error: '接口不存在' })
+  if (api !== 'api') return notFound()
+
+  if (method === 'GET') {
+    if (area === 'health' && !rest.length) return json(res, 200, { ok: true, version: VERSION })
+    if (area === 'state' && !rest.length) return stateRoute(state, res)
+    if (area === 'project' && !rest.length) return projectRoute(state, url, res)
+    if (area === 'job' && !rest.length) return jobRoute(state, url, res)
+    if (area === 'file' && !rest.length) return fileRoute(state, req, res, url)
+    if (area === 'skill' && !rest.length) return skillRoute(state, res)
+    return notFound()
+  }
+  if (method === 'POST') {
+    if (area === 'settings' && !rest.length) return settingsRoute(state, req, res)
+    if (area === 'run' && !rest.length) return runRoute(state, req, res)
+    if (area === 'job' && rest.length === 1 && rest[0] === 'cancel') return jobCancelRoute(state, req, res)
+    if (area === 'engine' && rest.length === 1 && rest[0] === 'install') return engineInstallRoute(state, req, res)
+    return notFound()
+  }
+  if (method === 'PUT') {
+    if (area === 'project' && rest.length === 1 && rest[0] === 'file') return projectFileRoute(state, req, res)
+    return notFound()
+  }
+  return json(res, 405, { error: '不支持的方法' })
+}
+
+/**
+ * 前缀路由总入口：先鉴权，再分发；所有异常都转成 JSON 错误。
+ * @param {object} ctx Cordis 上下文
+ * @param {ReturnType<typeof createState>} state
+ * @param {import('node:http').IncomingMessage} req
+ * @param {import('node:http').ServerResponse} res
+ */
+export async function handle(ctx, state, req, res) {
+  try {
+    const rejection = authorize(ctx, req)
+    if (rejection) {
+      json(res, rejection, { error: 'unauthorized' })
+      return
+    }
+    const url = new URL(req.url || '/', 'http://local')
+    if (url.pathname !== PREFIX && !url.pathname.startsWith(`${PREFIX}/`)) {
+      json(res, 404, { error: '接口不存在' })
+      return
+    }
+    await route(ctx, state, req, res, url)
+  } catch (err) {
+    if (res.headersSent) {
+      res.end()
+      return
+    }
+    json(res, err?.status || 500, { error: err?.message || '服务器错误' })
+  }
+}

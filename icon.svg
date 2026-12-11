@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="48" height="48" role="img" aria-label="Video Workbench">
+  <rect x="4.5" y="7.5" width="27" height="21" rx="5" fill="#2F6F7E"/>
+  <path d="M15.4 13.2 L24.2 18 L15.4 22.8 Z" fill="#F3EBDD"/>
+  <rect x="7.5" y="4.5" width="4" height="4.5" rx="1" fill="#F2B24B"/>
+  <rect x="16" y="4.5" width="4" height="4.5" rx="1" fill="#F2B24B"/>
+  <rect x="24.5" y="4.5" width="4" height="4.5" rx="1" fill="#F2B24B"/>
+</svg>

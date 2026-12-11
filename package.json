@@ -1,0 +1,71 @@
+{
+  "name": "dsh-video-workbench",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "视频工作台：把 video-make-master（讲解 / 剪辑 / 评述 / 场景演示四种模式的 Remotion 视频生产）接进 DSH —— 工作区里的工程看板、流水线运行与日志、成片预览，以及给 Agent 的运行时技能。",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./dist/client.js",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "src",
+    "client",
+    "dist",
+    "skill",
+    "scripts",
+    "test",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.1-rc.2 <0.3.0"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "video",
+    "video-workbench",
+    "remotion",
+    "tts",
+    "explainer-video",
+    "storyboard",
+    "视频制作",
+    "视频工作台"
+  ],
+  "author": "Swingland-coder",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Swingland-coder/dsh-video-workbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Swingland-coder/dsh-video-workbench/issues"
+  },
+  "homepage": "https://github.com/Swingland-coder/dsh-video-workbench#readme",
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "check": "node scripts/build-client.mjs && node scripts/check.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
