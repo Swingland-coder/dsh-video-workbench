@@ -29,6 +29,7 @@ const VW_DICT = {
     'engine.source.env': '环境变量',
     'engine.source.managed': '插件托管',
     'engine.source.path': 'PATH 里的 vw',
+    'engine.source.workspace': '工作区里的 video-make-master',
     'engine.tried': '已尝试',
 
     'list.title': '工程',
@@ -146,6 +147,7 @@ const VW_DICT = {
     'engine.source.env': 'environment',
     'engine.source.managed': 'managed by plugin',
     'engine.source.path': 'vw on PATH',
+    'engine.source.workspace': 'video-make-master in a workspace',
     'engine.tried': 'Tried',
 
     'list.title': 'Projects',

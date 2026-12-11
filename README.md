@@ -66,7 +66,7 @@ dsh plugin --profile web add dsh-video-workbench
 
 ## 配置
 
-默认自动探测引擎，顺序是：插件配置 → 界面设置 → 环境变量 → 插件托管目录 → `PATH` 里的 `vw`。
+默认自动探测引擎，顺序是：插件配置 → 界面设置 → 环境变量 → 插件托管目录 → `PATH` 里的 `vw` → 工作区根目录下的 `video-make-master`。
 
 ```yaml
 # profile 的 cordis.patch.yml 里覆盖

@@ -31,10 +31,12 @@ export function managedEngineDir(env = process.env) {
 }
 
 /**
- * 按优先级找引擎：插件配置 → 界面里保存的设置 → 环境变量 → 托管目录 → PATH 里的 vw。
+ * 按优先级找引擎：插件配置 → 界面里保存的设置 → 环境变量 → 托管目录 → PATH 里的 vw
+ * → 工作区根目录下的 video-make-master。
+ * @param {{config?: object, settings?: object, env?: NodeJS.ProcessEnv, workspaceCandidates?: string[]}} [input]
  * @returns {{ok: boolean, source: string|null, dir: string|null, version: string|null, deps: boolean, tried: Array<{source: string, path: string}>, managed: string}}
  */
-export function resolveEngine({ config, settings, env = process.env } = {}) {
+export function resolveEngine({ config, settings, env = process.env, workspaceCandidates = [] } = {}) {
   const managed = managedEngineDir(env)
   const tried = []
   const add = (source, path) => {
@@ -46,6 +48,7 @@ export function resolveEngine({ config, settings, env = process.env } = {}) {
   add('managed', managed)
   const vw = which('vw', env)
   if (vw) add('path', dirname(dirname(realpathDeep(vw))))
+  for (const dir of workspaceCandidates) add('workspace', dir)
 
   for (const item of tried) {
     const dir = realpathDeep(item.path)

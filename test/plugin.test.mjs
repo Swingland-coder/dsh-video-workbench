@@ -61,6 +61,10 @@ test('resolveEngine 按优先级找到引擎', async () => {
 
   const missing = resolveEngine({ config: { engine: join(dir, 'nope') }, env: {} })
   assert.equal(missing.ok, false)
+
+  const fromWorkspace = resolveEngine({ env: {}, workspaceCandidates: [join(dir, 'nope'), dir] })
+  assert.equal(fromWorkspace.ok, true)
+  assert.equal(fromWorkspace.source, 'workspace')
   assert.equal(isEngineDir(dir), true)
   assert.equal(isEngineDir(join(dir, 'nope')), false)
 })

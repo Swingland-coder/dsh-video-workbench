@@ -101,7 +101,9 @@ export function createState(ctx, config = {}) {
     scanCache: null,
 
     engine() {
-      return resolveEngine({ config: state.config, settings: state.settings })
+      // 工作区根目录下的 video-make-master 作为最后一项候选
+      const workspaceCandidates = state.roots().map((root) => join(root, 'video-make-master'))
+      return resolveEngine({ config: state.config, settings: state.settings, workspaceCandidates })
     },
 
     /** 授权根目录：DSH 工作区 + 用户在界面里添加的目录 + 插件配置；都没有时退回启动目录。 */

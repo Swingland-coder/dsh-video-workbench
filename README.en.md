@@ -66,7 +66,7 @@ With the plugin installed, the agent can walk the whole "understand → script �
 
 ## Configuration
 
-The engine is auto-detected in this order: plugin config → UI setting → environment → managed directory → `vw` on `PATH`.
+The engine is auto-detected in this order: plugin config → UI setting → environment → managed directory → `vw` on `PATH` → `video-make-master` in a workspace root.
 
 ```yaml
 # override in your profile's cordis.patch.yml
