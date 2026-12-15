@@ -132,8 +132,8 @@ const VW_DICT = {
     'settings.source.workspace': '工作区里的 video-make-master',
     'settings.noEngine': '还没有找到 video-make-master 引擎',
     'settings.projectsDir': '生成位置',
-    'settings.projectsDirHint': '新工程默认建在这个目录下；留空就用 DSH 自己的 video-projects 目录（$DSH_HOME/video-projects），不会写进代码仓。',
-    'settings.projectsDirPh': '留空 = DSH 的 video-projects 目录',
+    'settings.projectsDirHint': '新工程默认建在这个目录下；留空就用 DSH 自己的 video-projects 目录（$DSH_HOME/视频制作大师），不会写进代码仓。',
+    'settings.projectsDirPh': '留空 = DSH 的固定文件夹「视频制作大师」',
     'settings.doctorLog': '体检日志',
 
     'install.title': '安装引擎',
@@ -293,8 +293,8 @@ const VW_DICT = {
     'settings.source.workspace': 'video-make-master in a workspace',
     'settings.noEngine': 'video-make-master engine not found',
     'settings.projectsDir': 'Projects location',
-    'settings.projectsDirHint': 'New projects go under this directory; leave empty to use DSH\'s own video-projects folder ($DSH_HOME/video-projects), never your code repo.',
-    'settings.projectsDirPh': 'empty = DSH video-projects folder',
+    'settings.projectsDirHint': 'New projects go under this directory; leave empty to use DSH\'s own video-projects folder ($DSH_HOME/视频制作大师), never your code repo.',
+    'settings.projectsDirPh': 'empty = DSH fixed folder "视频制作大师"',
     'settings.doctorLog': 'Check log',
 
     'install.title': 'Install engine',

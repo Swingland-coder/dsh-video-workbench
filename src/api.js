@@ -11,7 +11,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { dshHome, fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.2.3'
+export const VERSION = '0.2.4'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -89,10 +89,10 @@ function authorize(ctx, req) {
   return connection.requestRejection({ headers: req.headers }) || undefined
 }
 
-/** 新工程的默认根目录：设置里的生成位置 → $DSH_HOME/video-projects（DSH 自己的视频目录，不碰代码工作区）。 */
+/** 新工程的默认根目录：设置里的生成位置 → $DSH_HOME/视频制作大师（DSH 里一个固定的视频工程文件夹）。 */
 function defaultProjectsDir(state) {
   const configured = typeof state.settings.projectsDir === 'string' ? state.settings.projectsDir.trim() : ''
-  return realpathDeep(configured || join(dshHome(), 'video-projects'))
+  return realpathDeep(configured || join(dshHome(), '视频制作大师'))
 }
 
 /** 插件运行时状态：设置、任务、扫描缓存。 */

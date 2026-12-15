@@ -123,8 +123,8 @@ test('state 列出引擎与工程', async () => {
     assert.equal(data.projects[0].count, 3)
     assert.ok(data.projects[0].final)
     assert.ok(data.commands.includes('check'))
-    // 默认生成位置：没配置 projectsDir 时用 DSH 自己的 video-projects 目录
-    const expectedBase = realpathDeep(join(root, 'home', 'video-projects'))
+    // 默认生成位置：没配置 projectsDir 时用 DSH 里固定的「视频制作大师」文件夹
+    const expectedBase = realpathDeep(join(root, 'home', '视频制作大师'))
     assert.equal(data.defaultBase, expectedBase)
     assert.equal(data.settings.projectsDir, '')
     assert.ok(data.roots.includes(expectedBase))
