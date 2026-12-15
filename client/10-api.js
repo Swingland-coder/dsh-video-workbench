@@ -1,4 +1,4 @@
-/* Host 接口封装：相对路径请求同源前缀路由（<base href="./"> 保证前缀安全）。 */
+/* Host 接口封装 + 各模式的步骤定义。 */
 
 const VW_API = 'video-workbench/api/'
 
@@ -31,13 +31,15 @@ async function vwApi(path, options = {}) {
 }
 
 /** 工程内文件的预览地址（Host 侧会校验路径并支持 Range）。 */
-function vwFileUrl(dir, path) {
-  return `${VW_API}file?dir=${encodeURIComponent(dir)}&path=${encodeURIComponent(path)}`
+function vwFileUrl(dir, path, stamp) {
+  const base = `${VW_API}file?dir=${encodeURIComponent(dir)}&path=${encodeURIComponent(path)}`
+  return stamp ? `${base}&t=${stamp}` : base
 }
 
 function vwFormatBytes(bytes) {
   if (!bytes) return ''
-  return T('misc.size', { n: Math.max(1, Math.round(bytes / 1024)) })
+  const kb = Math.max(1, Math.round(bytes / 1024))
+  return T('output.size', { n: kb })
 }
 
 function vwFormatTime(ms) {
@@ -49,53 +51,88 @@ function vwFormatTime(ms) {
   }
 }
 
-/** 相对某个根目录的短路径，根目录之外就显示绝对路径。 */
-function vwShortPath(roots, dir) {
-  for (const root of roots || []) {
-    if (dir === root) return '.'
-    if (dir.startsWith(root + '/')) return dir.slice(root.length + 1)
-  }
-  return dir
+function vwElapsed(job) {
+  if (!job) return 0
+  const end = job.endedAt || Date.now()
+  return Math.max(0, Math.round((end - job.startedAt) / 1000))
 }
 
-const VW_MODE_LABEL = {
+const VW_MODE_KEY = {
   explainer: 'mode.explainer',
   cut: 'mode.cut',
   talk: 'mode.talk',
   demo: 'mode.demo',
 }
 
-const VW_UNIT_LABEL = {
+const VW_UNIT_KEY = {
   explainer: 'unit.beats',
   cut: 'unit.points',
   talk: 'unit.beats',
   demo: 'unit.scenes',
 }
 
-/** 各模式的流水线按钮：{ cmd, label, args }。 */
+/**
+ * 各模式的流水线步骤。
+ * probe 说明「这一步完成的判据」：时间线 / 拼图 / 审查 / 成片 / 最近结果。
+ */
 const VW_STEPS = {
   explainer: [
-    { cmd: 'check', label: 'step.check', args: ['.'] },
-    { cmd: 'build', label: 'step.build', args: ['.'] },
-    { cmd: 'snap', label: 'step.snap', args: ['.'] },
-    { cmd: 'see', label: 'step.see', args: ['.'] },
-    { cmd: 'render', label: 'step.render', args: ['.'] },
-    { cmd: 'render', label: 'step.renderDraft', args: ['.', '--draft'] },
+    { cmd: 'check', label: 'step.check.label', desc: 'step.check.desc', probe: 'result' },
+    { cmd: 'build', label: 'step.build.label', desc: 'step.build.desc', probe: 'timeline' },
+    { cmd: 'snap', label: 'step.snap.label', desc: 'step.snap.desc', probe: 'contact' },
+    { cmd: 'see', label: 'step.see.label', desc: 'step.see.desc', probe: 'review' },
+    { cmd: 'render', label: 'step.render.label', desc: 'step.render.desc', probe: 'final' },
   ],
   cut: [
-    { cmd: 'cut', label: 'step.cut', args: ['.'] },
-    { cmd: 'snap', label: 'step.snap', args: ['.'] },
-    { cmd: 'render', label: 'step.render', args: ['.'] },
+    { cmd: 'cut', label: 'step.cut.label', desc: 'step.cut.desc', probe: 'timeline' },
+    { cmd: 'snap', label: 'step.snap.label', desc: 'step.snap.desc', probe: 'contact' },
+    { cmd: 'render', label: 'step.render.label', desc: 'step.render.desc', probe: 'final' },
   ],
   talk: [
-    { cmd: 'transcript', label: 'step.transcript', args: ['.'] },
-    { cmd: 'talk', label: 'step.talk', args: ['.'] },
-    { cmd: 'snap', label: 'step.snap', args: ['.'] },
-    { cmd: 'render', label: 'step.render', args: ['.'] },
+    { cmd: 'transcript', label: 'step.transcript.label', desc: 'step.transcript.desc', probe: 'result' },
+    { cmd: 'talk', label: 'step.talk.label', desc: 'step.talk.desc', probe: 'timeline' },
+    { cmd: 'snap', label: 'step.snap.label', desc: 'step.snap.desc', probe: 'contact' },
+    { cmd: 'render', label: 'step.render.label', desc: 'step.render.desc', probe: 'final' },
   ],
   demo: [
-    { cmd: 'demo', label: 'step.demo', args: ['.'] },
-    { cmd: 'snap', label: 'step.snap', args: ['.'] },
-    { cmd: 'render', label: 'step.render', args: ['.'] },
+    { cmd: 'demo', label: 'step.demo.label', desc: 'step.demo.desc', probe: 'timeline' },
+    { cmd: 'snap', label: 'step.snap.label', desc: 'step.snap.desc', probe: 'contact' },
+    { cmd: 'render', label: 'step.render.label', desc: 'step.render.desc', probe: 'final' },
   ],
+}
+
+/** 判据：这个步骤算不算已完成。 */
+function vwStepDone(step, detail, results) {
+  const dirResults = results?.[detail?.dir] || {}
+  if (step.probe === 'timeline') return !!detail?.timeline
+  if (step.probe === 'contact') return !!detail?.contactMtime
+  if (step.probe === 'review') return !!detail?.reviewMtime
+  if (step.probe === 'final') return !!detail?.final
+  if (step.probe === 'draft') return !!detail?.draft
+  const last = dirResults[step.cmd]
+  if (last) return last.code === 0
+  // 校验类步骤：已经有时间线，说明之前校验通过过
+  if (step.cmd === 'check') return !!detail?.timeline
+  return false
+}
+
+/** 每个步骤的状态：done / failed / running / ready / pending。 */
+function vwStepStates(detail, results, job) {
+  const steps = VW_STEPS[detail?.mode] || []
+  const dirResults = results?.[detail?.dir] || {}
+  const states = []
+  let nextFound = false
+  for (const step of steps) {
+    const done = vwStepDone(step, detail, results)
+    const last = dirResults[step.cmd]
+    const running = job?.status === 'running' && job.projectDir === detail?.dir && job.cmd === step.cmd
+    if (running) states.push('running')
+    else if (done) states.push('done')
+    else if (last && last.code !== 0) states.push('failed')
+    else if (!nextFound) {
+      states.push('ready')
+      nextFound = true
+    } else states.push('pending')
+  }
+  return states
 }

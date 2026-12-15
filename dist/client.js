@@ -17,41 +17,132 @@ const VW_NS = 'video-workbench'
 const VW_DICT = {
   zh: {
     'app.title': '视频工作台',
-    'app.subtitle': 'video-make-master · 讲解 / 剪辑 / 评述 / 演示',
+    'app.subtitle': '把文章、文档、讲稿和录屏做成有配音的视频',
     'app.sidebar': '视频工作台',
 
-    'action.refresh': '刷新',
-    'action.doctor': '环境体检',
-    'action.install': '安装引擎',
-    'action.cancel': '取消',
-    'action.save': '保存',
-    'action.close': '关闭',
-    'action.add': '添加',
-    'action.remove': '移除',
-    'action.settings': '设置',
-    'action.newProject': '新建工程',
-    'action.create': '创建',
-    'action.clear': '清除',
+    'rail.projects': '项目',
+    'rail.count': '{n} 个',
+    'rail.new': '新建工程',
+    'rail.settings': '设置',
+    'rail.empty.title': '还没有视频工程',
+    'rail.empty.hint': '把工程目录加到扫描目录里，或者从源文件新建一个。',
+    'rail.engine.ok': '引擎 {version}',
+    'rail.engine.missing': '未找到引擎',
+    'rail.engine.deps': '引擎缺依赖',
 
-    'engine.ok': '引擎 {version}',
-    'engine.missing': '未找到 video-make-master 引擎',
-    'engine.deps': '引擎目录还没装依赖（npm install）',
-    'engine.source.config': '插件配置',
-    'engine.source.settings': '界面设置',
-    'engine.source.env': '环境变量',
-    'engine.source.managed': '插件托管',
-    'engine.source.path': 'PATH 里的 vw',
-    'engine.source.workspace': '工作区里的 video-make-master',
-    'engine.tried': '已尝试',
+    'head.refresh': '刷新',
+    'head.aspect': '画幅',
+    'head.units': '{n} {unit}',
+    'head.path': '工程目录',
 
-    'list.title': '工程',
-    'list.empty': '这些目录里还没有视频工程',
-    'list.emptyHint': '工程目录里有 script.json / cut.json / talk.json / demo.json 就会被列出来',
-    'list.count': '共 {n} 个',
-    'list.roots': '扫描目录',
-    'list.noRoots': '没有可扫描的目录',
-    'list.addRoot': '添加扫描目录',
-    'list.rootPh': '/绝对路径/到/你的/视频工程目录',
+    'tabs.flow': '流程',
+    'tabs.script': '台本',
+    'tabs.output': '产物',
+
+    'flow.hint': '按步骤运行。每一步都会在当前工程里执行一条 vw 命令，日志实时显示在下面。',
+    'flow.next': '下一步：{label}',
+    'flow.allDone': '所有步骤都已完成',
+    'flow.running': '正在运行：{label}',
+    'flow.noEngine': '先装好引擎，再运行流水线',
+    'flow.empty': '还没有运行记录',
+    'flow.emptyHint': '点上面的任意一步，或直接点「运行下一步」。',
+    'flow.log': '日志',
+    'flow.cancel': '停止',
+    'flow.copy': '复制日志',
+    'flow.copied': '已复制',
+    'flow.exit': '退出码 {code}',
+    'flow.elapsed': '{s}s',
+    'flow.truncated': '日志过长，只保留最近部分',
+    'flow.status.ready': '待运行',
+    'flow.status.done': '已完成',
+    'flow.status.failed': '失败',
+    'flow.status.running': '运行中',
+    'flow.status.pending': '未开始',
+
+    'step.check.label': '校验台本',
+    'step.check.desc': '检查参数、素材和节奏',
+    'step.build.label': '配音 + 编译',
+    'step.build.desc': '逐拍配音，按真实时长编译时间线',
+    'step.snap.label': '渲染落定帧',
+    'step.snap.desc': '每拍落定帧拼成 contact.jpg',
+    'step.see.label': '视觉审查',
+    'step.see.desc': '逐拍审查画面，写 review.json',
+    'step.render.label': '出片',
+    'step.render.desc': '渲染 out/final.mp4',
+    'step.cut.label': '校验 + 编译',
+    'step.cut.desc': '校验 cut.json 并编译时间线',
+    'step.talk.label': '校验 + 编译',
+    'step.talk.desc': '校验 talk.json 并编译时间线',
+    'step.demo.label': '校验 + 编译',
+    'step.demo.desc': '校验 demo.json 并编译时间线',
+    'step.transcript.label': '打印原话',
+    'step.transcript.desc': '输出原话与镜头表',
+
+    'script.save': '保存',
+    'script.saved': '已保存',
+    'script.dirty': '有未保存的改动',
+    'script.invalid': 'JSON 有误：{message}',
+    'script.parseError': '台本解析失败：{message}',
+    'script.hint': '直接编辑台本，保存后用「流程」里的校验或编译检查。',
+
+    'output.none': '还没有产物',
+    'output.noneHint': '先在「流程」里跑到「出片」。',
+    'output.final': '成片',
+    'output.draft': '草稿',
+    'output.contact': '落定帧拼图',
+    'output.review': '视觉审查',
+    'output.timeline': '时间线',
+    'output.files': '文件',
+    'output.seconds': '{seconds}s · {fps}fps · {width}×{height}',
+    'output.reviewSummary': '{total} 项，{failed} 项有问题',
+    'output.reviewOk': '通过',
+    'output.reviewFail': '有问题',
+    'output.reviewError': '审查失败',
+    'output.score': '{score} 分',
+    'output.snapCount': 'snap/ 下 {n} 张',
+    'output.size': '{n} KB',
+    'output.time': '更新于 {time}',
+
+    'settings.title': '设置',
+    'settings.engine': '引擎目录',
+    'settings.enginePh': '/绝对路径/到/video-make-master',
+    'settings.engineHint': '留空自动探测：插件配置 → 界面设置 → 环境变量 → 托管目录 → PATH → 工作区。',
+    'settings.roots': '扫描目录',
+    'settings.rootsHint': 'DSH 工作区会自动扫描；这里可以再加几个专门放视频工程的目录。',
+    'settings.rootPh': '/绝对路径/到/视频工程目录',
+    'settings.addRoot': '添加',
+    'settings.remove': '移除',
+    'settings.save': '保存',
+    'settings.saved': '已保存',
+    'settings.close': '关闭',
+    'settings.engineNow': '当前引擎',
+    'settings.doctor': '环境体检',
+    'settings.install': '安装引擎',
+    'settings.installHint': '还没找到引擎？可以从 GitHub 克隆一份并自动装好依赖。',
+    'settings.installing': '安装引擎需要一点时间…',
+    'settings.source.config': '插件配置',
+    'settings.source.settings': '界面设置',
+    'settings.source.env': '环境变量',
+    'settings.source.managed': '插件托管',
+    'settings.source.path': 'PATH 里的 vw',
+    'settings.source.workspace': '工作区里的 video-make-master',
+    'settings.noEngine': '还没有找到 video-make-master 引擎',
+    'settings.doctorLog': '体检日志',
+
+    'install.title': '安装引擎',
+    'install.body': '将从 GitHub 克隆 video-make-master 到插件数据目录，并执行 npm install 与素材下载（约几百 MB）。需要 git 和 npm。',
+    'install.confirm': '开始安装',
+    'install.cancel': '取消',
+
+    'new.title': '新建工程',
+    'new.source': '源文件',
+    'new.sourcePh': '/绝对路径/到/文章.pdf',
+    'new.dir': '工程目录',
+    'new.dirPh': '/绝对路径/到/新工程',
+    'new.hint': '会在工程目录里跑 vw init，抽取正文与配图。',
+    'new.create': '创建',
+    'new.cancel': '取消',
+    'new.required': '源文件和工程目录都要填',
 
     'mode.explainer': '讲解',
     'mode.cut': '剪辑',
@@ -61,115 +152,144 @@ const VW_DICT = {
     'unit.points': '要点',
     'unit.scenes': '场景',
 
-    'tab.script': '台本',
-    'tab.pipeline': '流水线',
-    'tab.artifacts': '产物',
-
-    'pipeline.title': '流水线',
-    'pipeline.hint': '按顺序跑；每一步的日志会实时出现在下面。',
-    'pipeline.running': '运行中',
-    'pipeline.done': '完成',
-    'pipeline.failed': '失败（退出码 {code}）',
-    'pipeline.cancelled': '已取消',
-    'pipeline.empty': '还没有运行过任务',
-    'pipeline.log': '日志',
-    'pipeline.truncated': '日志过长，只保留最近部分',
-
-    'step.doctor': '环境体检',
-    'step.catalog': '镜头目录',
-    'step.check': '校验台本',
-    'step.build': '配音 + 编译',
-    'step.snap': '渲染落定帧',
-    'step.see': '视觉审查',
-    'step.render': '出片',
-    'step.renderDraft': '出片（草稿）',
-    'step.cut': '校验 + 编译',
-    'step.talk': '校验 + 编译',
-    'step.demo': '校验 + 编译',
-    'step.transcript': '打印原话',
-
-    'script.file': '文件',
-    'script.save': '保存',
-    'script.saved': '已保存',
-    'script.dirty': '有未保存的改动',
-    'script.invalid': 'JSON 有误：{message}',
-    'script.parseError': '台本解析失败：{message}',
-    'script.readonly': '只读',
-
-    'artifacts.final': '成片',
-    'artifacts.draft': '草稿',
-    'artifacts.contact': '落定帧拼图',
-    'artifacts.timeline': '时间线',
-    'artifacts.review': '视觉审查',
-    'artifacts.files': '文件',
-    'artifacts.none': '还没有产物，先在上面跑一遍流水线。',
-    'artifacts.seconds': '{seconds} 秒 · {fps}fps · {width}×{height}',
-    'artifacts.arrays': '条目',
-    'artifacts.snapCount': 'snap/ 下 {n} 张',
-    'review.ok': '通过',
-    'review.fail': '有问题',
-    'review.error': '审查失败',
-    'review.score': '评分 {score}',
-    'review.items': '{total} 项，{failed} 项有问题',
-
-    'settings.title': '设置',
-    'settings.engine': '引擎目录',
-    'settings.enginePh': '/绝对路径/到/video-make-master',
-    'settings.engineHint': '留空表示自动探测；填了就不走一键安装。',
-    'settings.roots': '扫描目录',
-    'settings.saved': '已保存',
-
-    'new.title': '新建工程',
-    'new.source': '源文件（PDF / Markdown / 文本）',
-    'new.sourcePh': '/绝对路径/到/文章.pdf',
-    'new.dir': '工程目录',
-    'new.dirPh': '/绝对路径/到/新工程',
-    'new.hint': '会在工程目录里跑 vw init，抽取正文与配图。',
-
-    'confirm.install': '将从 GitHub 克隆 video-make-master 到插件数据目录，并执行 npm install 与素材下载（约几百 MB）。继续？',
-    'error.generic': '出错了：{message}',
-    'error.offline': '连不上工作台服务',
     'misc.loading': '加载中…',
     'misc.noProject': '从左侧选一个工程',
-    'misc.size': '{n} KB',
+    'misc.noProjectHint': '或者新建一个，或者在设置里添加扫描目录。',
+    'misc.close': '关闭',
+    'toast.copyFailed': '复制失败',
+
+    'error.generic': '出错了：{message}',
+    'error.offline': '连不上工作台服务',
+
   },
   en: {
     'app.title': 'Video Workbench',
-    'app.subtitle': 'video-make-master · explainer / cut / commentary / demo',
+    'app.subtitle': 'Turn articles, docs, talks and recordings into narrated videos',
     'app.sidebar': 'Video Workbench',
 
-    'action.refresh': 'Refresh',
-    'action.doctor': 'Check environment',
-    'action.install': 'Install engine',
-    'action.cancel': 'Cancel',
-    'action.save': 'Save',
-    'action.close': 'Close',
-    'action.add': 'Add',
-    'action.remove': 'Remove',
-    'action.settings': 'Settings',
-    'action.newProject': 'New project',
-    'action.create': 'Create',
-    'action.clear': 'Clear',
+    'rail.projects': 'Projects',
+    'rail.count': '{n}',
+    'rail.new': 'New project',
+    'rail.settings': 'Settings',
+    'rail.empty.title': 'No video project yet',
+    'rail.empty.hint': 'Add a directory to the scan roots, or start from a source file.',
+    'rail.engine.ok': 'Engine {version}',
+    'rail.engine.missing': 'No engine found',
+    'rail.engine.deps': 'Engine deps missing',
 
-    'engine.ok': 'Engine {version}',
-    'engine.missing': 'video-make-master engine not found',
-    'engine.deps': 'Engine dependencies are not installed (npm install)',
-    'engine.source.config': 'plugin config',
-    'engine.source.settings': 'UI setting',
-    'engine.source.env': 'environment',
-    'engine.source.managed': 'managed by plugin',
-    'engine.source.path': 'vw on PATH',
-    'engine.source.workspace': 'video-make-master in a workspace',
-    'engine.tried': 'Tried',
+    'head.refresh': 'Refresh',
+    'head.aspect': 'Aspect',
+    'head.units': '{n} {unit}',
+    'head.path': 'Project directory',
 
-    'list.title': 'Projects',
-    'list.empty': 'No video project in these directories',
-    'list.emptyHint': 'A folder shows up once it has script.json / cut.json / talk.json / demo.json',
-    'list.count': '{n} total',
-    'list.roots': 'Scan roots',
-    'list.noRoots': 'No directory to scan',
-    'list.addRoot': 'Add a scan root',
-    'list.rootPh': '/absolute/path/to/your/video-projects',
+    'tabs.flow': 'Flow',
+    'tabs.script': 'Script',
+    'tabs.output': 'Output',
+
+    'flow.hint': 'Run the steps in order. Each step runs one vw command in this project; the log streams below.',
+    'flow.next': 'Next: {label}',
+    'flow.allDone': 'All steps are done',
+    'flow.running': 'Running: {label}',
+    'flow.noEngine': 'Install the engine first',
+    'flow.empty': 'No run yet',
+    'flow.emptyHint': 'Click any step, or press "Next".',
+    'flow.log': 'Log',
+    'flow.cancel': 'Stop',
+    'flow.copy': 'Copy log',
+    'flow.copied': 'Copied',
+    'flow.exit': 'exit code {code}',
+    'flow.elapsed': '{s}s',
+    'flow.truncated': 'Log is long; only the most recent part is kept',
+    'flow.status.ready': 'Ready',
+    'flow.status.done': 'Done',
+    'flow.status.failed': 'Failed',
+    'flow.status.running': 'Running',
+    'flow.status.pending': 'Pending',
+
+    'step.check.label': 'Validate script',
+    'step.check.desc': 'Check parameters, assets and pacing',
+    'step.build.label': 'Voice + compile',
+    'step.build.desc': 'Per-beat TTS, compile the timeline from real audio',
+    'step.snap.label': 'Render frames',
+    'step.snap.desc': 'Settled frame per beat into contact.jpg',
+    'step.see.label': 'Visual review',
+    'step.see.desc': 'Review each frame, write review.json',
+    'step.render.label': 'Render',
+    'step.render.desc': 'Render out/final.mp4',
+    'step.cut.label': 'Validate + compile',
+    'step.cut.desc': 'Validate cut.json and compile the timeline',
+    'step.talk.label': 'Validate + compile',
+    'step.talk.desc': 'Validate talk.json and compile the timeline',
+    'step.demo.label': 'Validate + compile',
+    'step.demo.desc': 'Validate demo.json and compile the timeline',
+    'step.transcript.label': 'Print transcript',
+    'step.transcript.desc': 'Output quotes and the shot list',
+
+    'script.save': 'Save',
+    'script.saved': 'Saved',
+    'script.dirty': 'Unsaved changes',
+    'script.invalid': 'Invalid JSON: {message}',
+    'script.parseError': 'Script could not be parsed: {message}',
+    'script.hint': 'Edit the script directly; save, then use Validate or Compile under Flow.',
+
+    'output.none': 'No artifacts yet',
+    'output.noneHint': 'Run the flow up to "Render" first.',
+    'output.final': 'Final video',
+    'output.draft': 'Draft',
+    'output.contact': 'Settled-frame sheet',
+    'output.review': 'Visual review',
+    'output.timeline': 'Timeline',
+    'output.files': 'Files',
+    'output.seconds': '{seconds}s · {fps}fps · {width}×{height}',
+    'output.reviewSummary': '{total} reviewed, {failed} with issues',
+    'output.reviewOk': 'pass',
+    'output.reviewFail': 'issues',
+    'output.reviewError': 'review failed',
+    'output.score': 'score {score}',
+    'output.snapCount': '{n} frames in snap/',
+    'output.size': '{n} KB',
+    'output.time': 'updated {time}',
+
+    'settings.title': 'Settings',
+    'settings.engine': 'Engine directory',
+    'settings.enginePh': '/absolute/path/to/video-make-master',
+    'settings.engineHint': 'Leave empty to auto-detect: plugin config → UI setting → env → managed dir → PATH → workspace.',
+    'settings.roots': 'Scan roots',
+    'settings.rootsHint': 'DSH workspaces are scanned automatically; add extra directories here.',
+    'settings.rootPh': '/absolute/path/to/video-projects',
+    'settings.addRoot': 'Add',
+    'settings.remove': 'Remove',
+    'settings.save': 'Save',
+    'settings.saved': 'Saved',
+    'settings.close': 'Close',
+    'settings.engineNow': 'Current engine',
+    'settings.doctor': 'Check environment',
+    'settings.install': 'Install engine',
+    'settings.installHint': 'No engine yet? Clone one from GitHub with dependencies installed.',
+    'settings.installing': 'Installing the engine takes a while…',
+    'settings.source.config': 'plugin config',
+    'settings.source.settings': 'UI setting',
+    'settings.source.env': 'environment',
+    'settings.source.managed': 'managed by plugin',
+    'settings.source.path': 'vw on PATH',
+    'settings.source.workspace': 'video-make-master in a workspace',
+    'settings.noEngine': 'video-make-master engine not found',
+    'settings.doctorLog': 'Check log',
+
+    'install.title': 'Install engine',
+    'install.body': 'Clones video-make-master from GitHub into the plugin data directory and runs npm install plus the asset download (a few hundred MB). Needs git and npm.',
+    'install.confirm': 'Install',
+    'install.cancel': 'Cancel',
+
+    'new.title': 'New project',
+    'new.source': 'Source file',
+    'new.sourcePh': '/absolute/path/to/article.pdf',
+    'new.dir': 'Project directory',
+    'new.dirPh': '/absolute/path/to/new-project',
+    'new.hint': 'Runs vw init in the project directory to extract text and images.',
+    'new.create': 'Create',
+    'new.cancel': 'Cancel',
+    'new.required': 'Source file and project directory are required',
 
     'mode.explainer': 'Explainer',
     'mode.cut': 'Cut',
@@ -179,77 +299,15 @@ const VW_DICT = {
     'unit.points': 'points',
     'unit.scenes': 'scenes',
 
-    'tab.script': 'Script',
-    'tab.pipeline': 'Pipeline',
-    'tab.artifacts': 'Artifacts',
-
-    'pipeline.title': 'Pipeline',
-    'pipeline.hint': 'Run the steps in order; each step streams its log below.',
-    'pipeline.running': 'Running',
-    'pipeline.done': 'Done',
-    'pipeline.failed': 'Failed (exit code {code})',
-    'pipeline.cancelled': 'Cancelled',
-    'pipeline.empty': 'No job has run yet',
-    'pipeline.log': 'Log',
-    'pipeline.truncated': 'Log is long; only the most recent part is kept',
-
-    'step.doctor': 'Check environment',
-    'step.catalog': 'Shot catalog',
-    'step.check': 'Validate script',
-    'step.build': 'Voice + compile',
-    'step.snap': 'Render settled frames',
-    'step.see': 'Visual review',
-    'step.render': 'Render video',
-    'step.renderDraft': 'Render draft',
-    'step.cut': 'Validate + compile',
-    'step.talk': 'Validate + compile',
-    'step.demo': 'Validate + compile',
-    'step.transcript': 'Print transcript',
-
-    'script.file': 'File',
-    'script.save': 'Save',
-    'script.saved': 'Saved',
-    'script.dirty': 'Unsaved changes',
-    'script.invalid': 'Invalid JSON: {message}',
-    'script.parseError': 'Script could not be parsed: {message}',
-    'script.readonly': 'read-only',
-
-    'artifacts.final': 'Final video',
-    'artifacts.draft': 'Draft',
-    'artifacts.contact': 'Settled-frame contact sheet',
-    'artifacts.timeline': 'Timeline',
-    'artifacts.review': 'Visual review',
-    'artifacts.files': 'Files',
-    'artifacts.none': 'No artifacts yet — run the pipeline above first.',
-    'artifacts.seconds': '{seconds}s · {fps}fps · {width}×{height}',
-    'artifacts.arrays': 'items',
-    'artifacts.snapCount': '{n} frames in snap/',
-    'review.ok': 'pass',
-    'review.fail': 'issues',
-    'review.error': 'review failed',
-    'review.score': 'score {score}',
-    'review.items': '{total} reviewed, {failed} with issues',
-
-    'settings.title': 'Settings',
-    'settings.engine': 'Engine directory',
-    'settings.enginePh': '/absolute/path/to/video-make-master',
-    'settings.engineHint': 'Leave empty to auto-detect; a custom path disables one-click install.',
-    'settings.roots': 'Scan roots',
-    'settings.saved': 'Saved',
-
-    'new.title': 'New project',
-    'new.source': 'Source file (PDF / Markdown / text)',
-    'new.sourcePh': '/absolute/path/to/article.pdf',
-    'new.dir': 'Project directory',
-    'new.dirPh': '/absolute/path/to/new-project',
-    'new.hint': 'Runs vw init in the project directory to extract text and images.',
-
-    'confirm.install': 'This clones video-make-master from GitHub into the plugin data directory and runs npm install plus asset download (a few hundred MB). Continue?',
-    'error.generic': 'Something went wrong: {message}',
-    'error.offline': 'Cannot reach the workbench service',
     'misc.loading': 'Loading…',
     'misc.noProject': 'Pick a project on the left',
-    'misc.size': '{n} KB',
+    'misc.noProjectHint': 'Or create one, or add a scan root in Settings.',
+    'misc.close': 'Close',
+    'toast.copyFailed': 'Copy failed',
+
+    'error.generic': 'Something went wrong: {message}',
+    'error.offline': 'Cannot reach the workbench service',
+
   },
 }
 
@@ -310,7 +368,7 @@ function vwRegisterDictionaries(ctx) {
 }
 
 /* ===== 10-api.js ===== */
-/* Host 接口封装：相对路径请求同源前缀路由（<base href="./"> 保证前缀安全）。 */
+/* Host 接口封装 + 各模式的步骤定义。 */
 
 const VW_API = 'video-workbench/api/'
 
@@ -343,13 +401,15 @@ async function vwApi(path, options = {}) {
 }
 
 /** 工程内文件的预览地址（Host 侧会校验路径并支持 Range）。 */
-function vwFileUrl(dir, path) {
-  return `${VW_API}file?dir=${encodeURIComponent(dir)}&path=${encodeURIComponent(path)}`
+function vwFileUrl(dir, path, stamp) {
+  const base = `${VW_API}file?dir=${encodeURIComponent(dir)}&path=${encodeURIComponent(path)}`
+  return stamp ? `${base}&t=${stamp}` : base
 }
 
 function vwFormatBytes(bytes) {
   if (!bytes) return ''
-  return T('misc.size', { n: Math.max(1, Math.round(bytes / 1024)) })
+  const kb = Math.max(1, Math.round(bytes / 1024))
+  return T('output.size', { n: kb })
 }
 
 function vwFormatTime(ms) {
@@ -361,65 +421,157 @@ function vwFormatTime(ms) {
   }
 }
 
-/** 相对某个根目录的短路径，根目录之外就显示绝对路径。 */
-function vwShortPath(roots, dir) {
-  for (const root of roots || []) {
-    if (dir === root) return '.'
-    if (dir.startsWith(root + '/')) return dir.slice(root.length + 1)
-  }
-  return dir
+function vwElapsed(job) {
+  if (!job) return 0
+  const end = job.endedAt || Date.now()
+  return Math.max(0, Math.round((end - job.startedAt) / 1000))
 }
 
-const VW_MODE_LABEL = {
+const VW_MODE_KEY = {
   explainer: 'mode.explainer',
   cut: 'mode.cut',
   talk: 'mode.talk',
   demo: 'mode.demo',
 }
 
-const VW_UNIT_LABEL = {
+const VW_UNIT_KEY = {
   explainer: 'unit.beats',
   cut: 'unit.points',
   talk: 'unit.beats',
   demo: 'unit.scenes',
 }
 
-/** 各模式的流水线按钮：{ cmd, label, args }。 */
+/**
+ * 各模式的流水线步骤。
+ * probe 说明「这一步完成的判据」：时间线 / 拼图 / 审查 / 成片 / 最近结果。
+ */
 const VW_STEPS = {
   explainer: [
-    { cmd: 'check', label: 'step.check', args: ['.'] },
-    { cmd: 'build', label: 'step.build', args: ['.'] },
-    { cmd: 'snap', label: 'step.snap', args: ['.'] },
-    { cmd: 'see', label: 'step.see', args: ['.'] },
-    { cmd: 'render', label: 'step.render', args: ['.'] },
-    { cmd: 'render', label: 'step.renderDraft', args: ['.', '--draft'] },
+    { cmd: 'check', label: 'step.check.label', desc: 'step.check.desc', probe: 'result' },
+    { cmd: 'build', label: 'step.build.label', desc: 'step.build.desc', probe: 'timeline' },
+    { cmd: 'snap', label: 'step.snap.label', desc: 'step.snap.desc', probe: 'contact' },
+    { cmd: 'see', label: 'step.see.label', desc: 'step.see.desc', probe: 'review' },
+    { cmd: 'render', label: 'step.render.label', desc: 'step.render.desc', probe: 'final' },
   ],
   cut: [
-    { cmd: 'cut', label: 'step.cut', args: ['.'] },
-    { cmd: 'snap', label: 'step.snap', args: ['.'] },
-    { cmd: 'render', label: 'step.render', args: ['.'] },
+    { cmd: 'cut', label: 'step.cut.label', desc: 'step.cut.desc', probe: 'timeline' },
+    { cmd: 'snap', label: 'step.snap.label', desc: 'step.snap.desc', probe: 'contact' },
+    { cmd: 'render', label: 'step.render.label', desc: 'step.render.desc', probe: 'final' },
   ],
   talk: [
-    { cmd: 'transcript', label: 'step.transcript', args: ['.'] },
-    { cmd: 'talk', label: 'step.talk', args: ['.'] },
-    { cmd: 'snap', label: 'step.snap', args: ['.'] },
-    { cmd: 'render', label: 'step.render', args: ['.'] },
+    { cmd: 'transcript', label: 'step.transcript.label', desc: 'step.transcript.desc', probe: 'result' },
+    { cmd: 'talk', label: 'step.talk.label', desc: 'step.talk.desc', probe: 'timeline' },
+    { cmd: 'snap', label: 'step.snap.label', desc: 'step.snap.desc', probe: 'contact' },
+    { cmd: 'render', label: 'step.render.label', desc: 'step.render.desc', probe: 'final' },
   ],
   demo: [
-    { cmd: 'demo', label: 'step.demo', args: ['.'] },
-    { cmd: 'snap', label: 'step.snap', args: ['.'] },
-    { cmd: 'render', label: 'step.render', args: ['.'] },
+    { cmd: 'demo', label: 'step.demo.label', desc: 'step.demo.desc', probe: 'timeline' },
+    { cmd: 'snap', label: 'step.snap.label', desc: 'step.snap.desc', probe: 'contact' },
+    { cmd: 'render', label: 'step.render.label', desc: 'step.render.desc', probe: 'final' },
   ],
 }
 
+/** 判据：这个步骤算不算已完成。 */
+function vwStepDone(step, detail, results) {
+  const dirResults = results?.[detail?.dir] || {}
+  if (step.probe === 'timeline') return !!detail?.timeline
+  if (step.probe === 'contact') return !!detail?.contactMtime
+  if (step.probe === 'review') return !!detail?.reviewMtime
+  if (step.probe === 'final') return !!detail?.final
+  if (step.probe === 'draft') return !!detail?.draft
+  const last = dirResults[step.cmd]
+  if (last) return last.code === 0
+  // 校验类步骤：已经有时间线，说明之前校验通过过
+  if (step.cmd === 'check') return !!detail?.timeline
+  return false
+}
+
+/** 每个步骤的状态：done / failed / running / ready / pending。 */
+function vwStepStates(detail, results, job) {
+  const steps = VW_STEPS[detail?.mode] || []
+  const dirResults = results?.[detail?.dir] || {}
+  const states = []
+  let nextFound = false
+  for (const step of steps) {
+    const done = vwStepDone(step, detail, results)
+    const last = dirResults[step.cmd]
+    const running = job?.status === 'running' && job.projectDir === detail?.dir && job.cmd === step.cmd
+    if (running) states.push('running')
+    else if (done) states.push('done')
+    else if (last && last.code !== 0) states.push('failed')
+    else if (!nextFound) {
+      states.push('ready')
+      nextFound = true
+    } else states.push('pending')
+  }
+  return states
+}
+
 /* ===== 20-ui.js ===== */
-/* 基础 UI 片段：按钮、徽标、输入框、侧栏图标。 */
+/* 基础 UI 片段：按钮、图标、徽标、输入框、弹层、侧栏图标。 */
+
+/** 线性图标（stroke currentColor）。 */
+const VW_ICON_PATHS = {
+  refresh: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  close: 'M6 6l12 12M18 6L6 18',
+  chevron: 'M9 6l6 6-6 6',
+  play: 'M8 5l11 7-11 7z',
+  stop: 'M7 7h10v10H7z',
+  copy: 'M9 9h10v10H9zM5 15V5h10',
+  trash: 'M5 7h14M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.3.9a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.5a7 7 0 0 0-2.1 1.2l-2.3-.9-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.3-.9a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.5a7 7 0 0 0 2.1-1.2l2.3.9 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z',
+  film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4',
+  folder: 'M3 7h6l2 2h10v10H3z',
+  terminal: 'M5 8l4 4-4 4M12 16h7',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',
+  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+}
+
+function Icon({ name, size }) {
+  const px = size || 16
+  const d = VW_ICON_PATHS[name]
+  if (!d) return null
+  const filled = name === 'play' || name === 'stop'
+  return h(
+    'svg',
+    {
+      width: px,
+      height: px,
+      viewBox: '0 0 24 24',
+      fill: filled ? 'currentColor' : 'none',
+      stroke: filled ? 'none' : 'currentColor',
+      strokeWidth: 1.7,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': true,
+      style: { display: 'block', flex: 'none' },
+    },
+    h('path', { d }),
+  )
+}
 
 function Btn({ children, onClick, variant, disabled, title, size }) {
   const classes = ['vw-btn']
   if (variant) classes.push('is-' + variant)
   if (size === 'sm') classes.push('is-sm')
   return h('button', { type: 'button', className: classes.join(' '), onClick, disabled, title }, children)
+}
+
+function IconBtn({ icon, title, onClick, disabled, active }) {
+  return h(
+    'button',
+    {
+      type: 'button',
+      className: 'vw-iconbtn' + (active ? ' is-active' : ''),
+      title,
+      'aria-label': title,
+      onClick,
+      disabled,
+    },
+    h(Icon, { name: icon, size: 16 }),
+  )
 }
 
 function Badge({ children, tone }) {
@@ -430,13 +582,16 @@ function Spinner() {
   return h('i', { className: 'vw-spinner' })
 }
 
-function Input({ value, onChange, placeholder, type }) {
+function Input({ value, onChange, placeholder, type, onEnter }) {
   return h('input', {
     className: 'vw-input',
     type: type || 'text',
     value,
     placeholder,
     onChange: (event) => onChange(event.target.value),
+    onKeyDown: (event) => {
+      if (event.key === 'Enter' && onEnter) onEnter()
+    },
   })
 }
 
@@ -450,7 +605,30 @@ function Field({ label, hint, children }) {
   )
 }
 
-/** 侧栏图标：胶片框 + 播放三角。 */
+function Modal({ title, children, onClose, width }) {
+  return h(
+    'div',
+    {
+      className: 'vw-overlay',
+      onMouseDown: (event) => {
+        if (event.target === event.currentTarget) onClose()
+      },
+    },
+    h(
+      'div',
+      { className: 'vw-modal', style: width ? { width } : undefined, role: 'dialog', 'aria-label': title },
+      h(
+        'div',
+        { className: 'vw-modal-head' },
+        h('h2', { className: 'vw-modal-title' }, title),
+        h(IconBtn, { icon: 'close', title: T('misc.close'), onClick: onClose }),
+      ),
+      h('div', { className: 'vw-modal-body' }, children),
+    ),
+  )
+}
+
+/** 侧栏图标：胶片框 + 播放三角（沿用掬月纸风的蓝与暖黄）。 */
 function PanelIcon({ size, active }) {
   const px = size || 20
   return h(
@@ -462,97 +640,149 @@ function PanelIcon({ size, active }) {
       'aria-hidden': true,
       style: { display: 'block', opacity: active ? 1 : 0.92 },
     },
-    h('rect', { x: 4.5, y: 7.5, width: 27, height: 21, rx: 5, fill: '#2F6F7E' }),
-    h('path', { d: 'M15.4 13.2 L24.2 18 L15.4 22.8 Z', fill: '#F3EBDD' }),
-    h('rect', { x: 7.5, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#F2B24B' }),
-    h('rect', { x: 16, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#F2B24B' }),
-    h('rect', { x: 24.5, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#F2B24B' }),
+    h('rect', { x: 4.5, y: 7.5, width: 27, height: 21, rx: 5, fill: '#176EA5' }),
+    h('path', { d: 'M15.4 13.2 L24.2 18 L15.4 22.8 Z', fill: '#F5F3E9' }),
+    h('rect', { x: 7.5, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#2A93DE' }),
+    h('rect', { x: 16, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#2A93DE' }),
+    h('rect', { x: 24.5, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#2A93DE' }),
+  )
+}
+
+/** 品牌山月标：工作台左上角与空状态共用。 */
+function BrandMark({ size }) {
+  const px = size || 28
+  return h(
+    'svg',
+    { width: px, height: px, viewBox: '0 0 32 32', 'aria-hidden': true, style: { display: 'block' } },
+    h('circle', { cx: 22, cy: 10, r: 6, fill: '#E3EFF4' }),
+    h('path', { d: 'M3 27 L12 13 L18 21 L22 16 L29 27 Z', fill: '#176EA5' }),
+    h('path', { d: 'M3 27 H29', stroke: '#D6DCD6', strokeWidth: 1.2 }),
   )
 }
 
 /* ===== 30-list.js ===== */
-/* 工程列表：扫描根目录 + 工程行。 */
+/* 左侧栏：品牌 + 引擎状态 + 工程列表 + 底部操作。 */
 
-function ProjectRow({ project, active, roots, onSelect }) {
+function ProjectRow({ project, active, onSelect }) {
+  const unit = T(VW_UNIT_KEY[project.mode] || 'unit.beats')
   return h(
     'button',
     {
       type: 'button',
-      className: 'vw-project' + (active ? ' is-active' : ''),
+      className: 'vw-proj' + (active ? ' is-active' : ''),
       onClick: () => onSelect(project.dir),
       title: project.dir,
     },
     h(
-      'div',
-      { className: 'vw-project-top' },
-      h('span', { className: 'vw-project-name' }, project.title || project.name),
-      h(Badge, { tone: project.mode }, T(VW_MODE_LABEL[project.mode] || project.mode)),
+      'span',
+      { className: 'vw-thumb' },
+      project.contactMtime
+        ? h('img', { src: vwFileUrl(project.dir, 'contact.jpg', project.contactMtime), alt: '' })
+        : h(Icon, { name: 'film', size: 16 }),
     ),
     h(
-      'div',
-      { className: 'vw-project-sub' },
-      h('span', { className: 'vw-project-path' }, vwShortPath(roots, project.dir)),
-      project.count
-        ? h('span', { className: 'vw-project-count' }, `${project.count} ${T(VW_UNIT_LABEL[project.mode] || '')}`)
-        : null,
+      'span',
+      { className: 'vw-proj-main' },
       h(
         'span',
-        { className: 'vw-dots' },
-        h('i', { className: 'vw-dot' + (project.timelineMtime ? ' is-ok' : ''), title: T('artifacts.timeline') }),
-        h('i', { className: 'vw-dot' + (project.contactMtime ? ' is-ok' : ''), title: T('artifacts.contact') }),
-        h('i', { className: 'vw-dot' + (project.final ? ' is-ok' : ''), title: T('artifacts.final') }),
-        project.scriptError ? h('i', { className: 'vw-dot is-error', title: project.scriptError }) : null,
+        { className: 'vw-proj-title' },
+        project.title || project.name,
+      ),
+      h(
+        'span',
+        { className: 'vw-proj-meta' },
+        h('span', { className: 'vw-proj-mode' }, T(VW_MODE_KEY[project.mode] || project.mode)),
+        h('span', { className: 'vw-proj-sep' }, '·'),
+        h('span', null, T('head.units', { n: project.count, unit })),
+        project.final ? h('span', { className: 'vw-proj-final', title: T('output.final') }, h(Icon, { name: 'check', size: 11 })) : null,
+        project.scriptError ? h('span', { className: 'vw-proj-err', title: project.scriptError }, '!') : null,
       ),
     ),
   )
 }
 
-function ProjectList({ state, selectedDir, onSelect }) {
+function ProjectList({ state, selectedDir, onSelect, onNew, onSettings }) {
   const projects = state?.projects ?? []
-  const roots = state?.roots ?? []
+  const engine = state?.engine
   return h(
-    'div',
-    { className: 'vw-list' },
+    'aside',
+    { className: 'vw-rail' },
     h(
       'div',
-      { className: 'vw-list-head' },
-      h('span', { className: 'vw-list-title' }, T('list.title')),
-      h('span', { className: 'vw-list-count' }, T('list.count', { n: projects.length })),
-    ),
-    h(
-      'div',
-      { className: 'vw-roots' },
-      roots.length
-        ? roots.map((root) => h('div', { key: root, className: 'vw-root', title: root }, root))
-        : h('div', { className: 'vw-hint' }, T('list.noRoots')),
-    ),
-    projects.length
-      ? h(
+      { className: 'vw-rail-head' },
+      h(
+        'div',
+        { className: 'vw-brand' },
+        h('span', { className: 'vw-brand-mark' }, h(BrandMark, { size: 28 })),
+        h(
           'div',
-          { className: 'vw-projects' },
-          projects.map((project) =>
+          { className: 'vw-brand-text' },
+          h('h1', { className: 'vw-brand-title' }, T('app.title')),
+          h('p', { className: 'vw-brand-sub' }, T('app.subtitle')),
+        ),
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'vw-engine' + (engine?.ok ? (engine.deps ? '' : ' is-warn') : ' is-error'),
+          onClick: onSettings,
+          title: engine?.ok ? engine.dir : (engine?.tried || []).map((item) => item.path).join('\n'),
+        },
+        h('i', { className: 'vw-dot' }),
+        h(
+          'span',
+          { className: 'vw-engine-text' },
+          engine?.ok
+            ? `${T('rail.engine.ok', { version: engine.version || '?' })}${engine.deps ? '' : ' · ' + T('rail.engine.deps')}`
+            : T('rail.engine.missing'),
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { className: 'vw-rail-section' },
+      h('span', { className: 'vw-rail-label' }, T('rail.projects')),
+      h('span', { className: 'vw-rail-count' }, T('rail.count', { n: projects.length })),
+    ),
+    h(
+      'div',
+      { className: 'vw-proj-list' },
+      projects.length
+        ? projects.map((project) =>
             h(ProjectRow, {
               key: project.dir,
               project,
               active: project.dir === selectedDir,
-              roots,
               onSelect,
             }),
+          )
+        : h(
+            'div',
+            { className: 'vw-rail-empty' },
+            h(Icon, { name: 'film', size: 22 }),
+            h('p', { className: 'vw-rail-empty-title' }, T('rail.empty.title')),
+            h('p', { className: 'vw-rail-empty-hint' }, T('rail.empty.hint')),
           ),
-        )
-      : h(
-          'div',
-          { className: 'vw-empty' },
-          h('p', null, T('list.empty')),
-          h('p', { className: 'vw-hint' }, T('list.emptyHint')),
-        ),
+    ),
+    h(
+      'div',
+      { className: 'vw-rail-foot' },
+      h(
+        Btn,
+        { variant: 'primary', onClick: onNew, title: T('rail.new') },
+        h(Icon, { name: 'plus', size: 14 }),
+        h('span', null, T('rail.new')),
+      ),
+      h(IconBtn, { icon: 'settings', title: T('rail.settings'), onClick: onSettings }),
+    ),
   )
 }
 
 /* ===== 40-detail.js ===== */
-/* 工程详情：台本编辑、流水线运行与日志、产物预览。 */
+/* 工程详情：流程（步骤 + 日志）、台本编辑、产物预览。 */
 
-function ScriptTab({ detail, onSave, onRun }) {
+function ScriptTab({ detail, onSave }) {
   const [text, setText] = useState(detail.scriptText || '')
   const [saving, setSaving] = useState(false)
   useEffect(() => {
@@ -586,12 +816,15 @@ function ScriptTab({ detail, onSave, onRun }) {
     h(
       'div',
       { className: 'vw-script-bar' },
-      h('span', { className: 'vw-file' }, detail.scriptFile),
-      problem ? h('span', { className: 'vw-alert' }, problem) : dirty ? h('span', { className: 'vw-hint' }, T('script.dirty')) : null,
-      h(Btn, { size: 'sm', onClick: () => onRun('check', ['.']), disabled: dirty }, T('step.check')),
+      h('span', { className: 'vw-file' }, h(Icon, { name: 'terminal', size: 14 }), detail.scriptFile),
+      problem
+        ? h('span', { className: 'vw-alert' }, problem)
+        : dirty
+          ? h('span', { className: 'vw-dirty' }, T('script.dirty'))
+          : h('span', { className: 'vw-hint' }, T('script.hint')),
       h(
         Btn,
-        { size: 'sm', variant: 'primary', onClick: save, disabled: !dirty || !!problem || saving },
+        { variant: 'primary', onClick: save, disabled: !dirty || !!problem || saving, size: 'sm' },
         saving ? '…' : T('script.save'),
       ),
     ),
@@ -611,16 +844,44 @@ function jobTone(job) {
   return 'idle'
 }
 
-function jobLabel(job) {
-  if (job.status === 'running') return T('pipeline.running')
-  if (job.status === 'done') return T('pipeline.done')
-  if (job.status === 'cancelled') return T('pipeline.cancelled')
-  return T('pipeline.failed', { code: job.code ?? '?' })
+function jobStatusText(job) {
+  if (job.status === 'running') return T('flow.status.running')
+  if (job.status === 'done') return T('flow.status.done')
+  if (job.status === 'failed') return T('flow.status.failed')
+  return T('flow.status.pending')
 }
 
-function PipelineTab({ detail, job, onRun, onCancel }) {
+function StepCard({ step, index, state, disabled, onClick }) {
+  const label = T(step.label)
+  const desc = T(step.desc)
+  const statusIcon =
+    state === 'running' ? h(Spinner) : state === 'done' ? h(Icon, { name: 'check', size: 15 }) : null
+  return h(
+    'button',
+    {
+      type: 'button',
+      className: 'vw-step is-' + state,
+      onClick,
+      disabled,
+      title: desc,
+    },
+    h(
+      'span',
+      { className: 'vw-step-top' },
+      h('span', { className: 'vw-step-idx' }, String(index + 1)),
+      h('span', { className: 'vw-step-label' }, label),
+      h('span', { className: 'vw-step-state' }, statusIcon),
+    ),
+    h('span', { className: 'vw-step-desc' }, desc),
+    h('span', { className: 'vw-step-foot' }, T('flow.status.' + state)),
+  )
+}
+
+function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied }) {
   const steps = VW_STEPS[detail.mode] || []
-  const running = job?.status === 'running'
+  const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null)
+  const running = job?.status === 'running' && job.projectDir === detail.dir
+  const nextIndex = states.findIndex((state) => state === 'ready')
   const logRef = useRef(null)
 
   useEffect(() => {
@@ -628,74 +889,149 @@ function PipelineTab({ detail, job, onRun, onCancel }) {
     if (node) node.scrollTop = node.scrollHeight
   }, [job?.log])
 
+  const runStep = (index) => {
+    const step = steps[index]
+    if (step) onRun(step.cmd, ['.'])
+  }
+
   return h(
     'div',
-    { className: 'vw-pipeline' },
-    h('p', { className: 'vw-hint' }, T('pipeline.hint')),
+    { className: 'vw-flow' },
+    h('p', { className: 'vw-flow-hint' }, T('flow.hint')),
     h(
       'div',
       { className: 'vw-steps' },
       steps.map((step, index) =>
-        h(
-          Btn,
-          { key: step.cmd + ':' + index, onClick: () => onRun(step.cmd, step.args), disabled: running },
-          T(step.label),
-        ),
+        h(StepCard, {
+          key: step.cmd + ':' + index,
+          step,
+          index,
+          state: states[index] || 'pending',
+          disabled: running,
+          onClick: () => runStep(index),
+        }),
       ),
     ),
     h(
       'div',
-      { className: 'vw-job' },
+      { className: 'vw-flow-actions' },
+      running
+        ? h(
+            'button',
+            { type: 'button', className: 'vw-next is-running', disabled: true },
+            h(Spinner),
+            h('span', null, T('flow.running', { label: T(steps[states.indexOf('running')]?.label || '') })),
+          )
+        : nextIndex >= 0
+          ? h(
+              'button',
+              { type: 'button', className: 'vw-next', onClick: () => runStep(nextIndex) },
+              h(Icon, { name: 'play', size: 13 }),
+              h('span', null, T('flow.next', { label: T(steps[nextIndex].label) })),
+            )
+          : h(
+              'span',
+              { className: 'vw-all-done' },
+              h(Icon, { name: 'check', size: 15 }),
+              h('span', null, T('flow.allDone')),
+            ),
+    ),
+    h(
+      'div',
+      { className: 'vw-logcard' },
       h(
         'div',
-        { className: 'vw-job-head' },
+        { className: 'vw-logcard-head' },
+        h('span', { className: 'vw-logcard-title' }, T('flow.log')),
         job
-          ? h('span', { className: 'vw-job-title' }, job.title)
-          : h('span', { className: 'vw-hint' }, T('pipeline.empty')),
-        job ? h(Badge, { tone: jobTone(job) }, jobLabel(job)) : null,
-        running ? h(Btn, { size: 'sm', variant: 'danger', onClick: onCancel }, T('action.cancel')) : null,
+          ? h(
+              'span',
+              { className: 'vw-logjob' },
+              h('code', null, job.title),
+              h(Badge, { tone: jobTone(job) }, jobStatusText(job)),
+              h('span', { className: 'vw-hint' }, T('flow.elapsed', { s: vwElapsed(job) })),
+              job.status === 'failed' ? h('span', { className: 'vw-hint' }, T('flow.exit', { code: job.code ?? '?' })) : null,
+            )
+          : null,
+        job?.log
+          ? h(
+              Btn,
+              { size: 'sm', onClick: onCopyLog, title: T('flow.copy') },
+              h(Icon, { name: 'copy', size: 12 }),
+              h('span', null, copied ? T('flow.copied') : T('flow.copy')),
+            )
+          : null,
+        job?.status === 'running'
+          ? h(
+              Btn,
+              { size: 'sm', variant: 'danger', onClick: onCancel },
+              h(Icon, { name: 'stop', size: 12 }),
+              h('span', null, T('flow.cancel')),
+            )
+          : null,
       ),
-      h('pre', { className: 'vw-log', ref: logRef }, job?.log || ''),
-      job?.truncated ? h('p', { className: 'vw-hint' }, T('pipeline.truncated')) : null,
+      job
+        ? h('pre', { className: 'vw-log', ref: logRef }, job.log || '')
+        : h(
+            'div',
+            { className: 'vw-log-empty' },
+            h('p', { className: 'vw-log-empty-title' }, T('flow.empty')),
+            h('p', { className: 'vw-hint' }, T('flow.emptyHint')),
+          ),
+      job?.truncated ? h('p', { className: 'vw-log-truncated' }, T('flow.truncated')) : null,
     ),
   )
 }
 
-function ArtifactsTab({ detail }) {
+function OutputTab({ detail }) {
   const dir = detail.dir
   const timeline = detail.timeline
   const review = detail.review
   const hasMedia = detail.final || detail.draft || detail.contactMtime || timeline || review
 
+  if (!hasMedia) {
+    return h(
+      'div',
+      { className: 'vw-output-empty' },
+      h(Icon, { name: 'image', size: 26 }),
+      h('p', { className: 'vw-output-empty-title' }, T('output.none')),
+      h('p', { className: 'vw-hint' }, T('output.noneHint')),
+    )
+  }
+
   return h(
     'div',
-    { className: 'vw-artifacts' },
-    hasMedia ? null : h('p', { className: 'vw-hint' }, T('artifacts.none')),
+    { className: 'vw-output' },
     detail.final
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, `${T('artifacts.final')} · ${vwFormatBytes(detail.final.bytes)}`),
-          h('video', { className: 'vw-video', controls: true, preload: 'metadata', src: vwFileUrl(dir, 'out/final.mp4') }),
+          h(
+            'div',
+            { className: 'vw-card-head' },
+            h('h3', null, T('output.final')),
+            h('span', { className: 'vw-hint' }, vwFormatBytes(detail.final.bytes)),
+          ),
+          h('video', { className: 'vw-video', controls: true, preload: 'metadata', src: vwFileUrl(dir, 'out/final.mp4', detail.final.mtime) }),
         )
       : null,
     detail.draft
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, T('artifacts.draft')),
-          h('video', { className: 'vw-video', controls: true, preload: 'metadata', src: vwFileUrl(dir, 'out/draft.mp4') }),
+          h('div', { className: 'vw-card-head' }, h('h3', null, T('output.draft')), h('span', { className: 'vw-hint' }, vwFormatBytes(detail.draft.bytes))),
+          h('video', { className: 'vw-video', controls: true, preload: 'metadata', src: vwFileUrl(dir, 'out/draft.mp4', detail.draft.mtime) }),
         )
       : null,
     detail.contactMtime
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, T('artifacts.contact')),
+          h('div', { className: 'vw-card-head' }, h('h3', null, T('output.contact'))),
           h('img', {
             className: 'vw-image',
-            src: `${vwFileUrl(dir, 'contact.jpg')}&t=${detail.contactMtime}`,
-            alt: T('artifacts.contact'),
+            src: vwFileUrl(dir, 'contact.jpg', detail.contactMtime),
+            alt: T('output.contact'),
           }),
         )
       : null,
@@ -703,11 +1039,11 @@ function ArtifactsTab({ detail }) {
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, T('artifacts.timeline')),
+          h('div', { className: 'vw-card-head' }, h('h3', null, T('output.timeline'))),
           h(
             'p',
             { className: 'vw-hint' },
-            T('artifacts.seconds', {
+            T('output.seconds', {
               seconds: timeline.seconds,
               fps: timeline.fps,
               width: timeline.width,
@@ -719,15 +1055,14 @@ function ArtifactsTab({ detail }) {
             { className: 'vw-chips' },
             Object.entries(timeline.arrays || {}).map(([key, count]) => h(Badge, { key }, `${key} · ${count}`)),
           ),
-          detail.snapCount ? h('p', { className: 'vw-hint' }, T('artifacts.snapCount', { n: detail.snapCount })) : null,
+          detail.snapCount ? h('p', { className: 'vw-hint' }, T('output.snapCount', { n: detail.snapCount })) : null,
         )
       : null,
     review
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, T('artifacts.review')),
-          h('p', { className: 'vw-hint' }, T('review.items', { total: review.total, failed: review.failed })),
+          h('div', { className: 'vw-card-head' }, h('h3', null, T('output.review')), h('span', { className: 'vw-hint' }, T('output.reviewSummary', { total: review.total, failed: review.failed }))),
           h(
             'ul',
             { className: 'vw-review' },
@@ -742,9 +1077,9 @@ function ArtifactsTab({ detail }) {
                   h(
                     Badge,
                     { tone: item.ok === true ? 'ok' : item.ok === false ? 'error' : 'warn' },
-                    item.ok === true ? T('review.ok') : item.ok === false ? T('review.fail') : T('review.error'),
+                    item.ok === true ? T('output.reviewOk') : item.ok === false ? T('output.reviewFail') : T('output.reviewError'),
                   ),
-                  item.score !== null ? h('span', { className: 'vw-hint' }, T('review.score', { score: item.score })) : null,
+                  item.score !== null ? h('span', { className: 'vw-hint' }, T('output.score', { score: item.score })) : null,
                 ),
                 item.error ? h('p', { className: 'vw-alert' }, item.error) : null,
                 (item.issues || []).map((issue, key) =>
@@ -758,7 +1093,7 @@ function ArtifactsTab({ detail }) {
     h(
       'section',
       { className: 'vw-card' },
-      h('h3', null, T('artifacts.files')),
+      h('div', { className: 'vw-card-head' }, h('h3', null, T('output.files'))),
       h(
         'ul',
         { className: 'vw-files' },
@@ -766,7 +1101,7 @@ function ArtifactsTab({ detail }) {
           h(
             'li',
             { key: file.name },
-            h('span', null, file.name),
+            h('span', { className: 'vw-file-name' }, file.name),
             h('span', { className: 'vw-hint' }, `${vwFormatBytes(file.bytes)} · ${vwFormatTime(file.mtime)}`),
           ),
         ),
@@ -775,34 +1110,46 @@ function ArtifactsTab({ detail }) {
   )
 }
 
-function ProjectDetail({ detail, tab, setTab, job, onRun, onCancel, onSave, onRefresh }) {
+function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCancel, onSave, onRefresh, onCopyLog, copied }) {
+  const projectJob = job && job.projectDir === detail.dir ? job : null
+  const unit = T(VW_UNIT_KEY[detail.mode] || 'unit.beats')
   return h(
     'div',
     { className: 'vw-detail' },
     h(
       'div',
-      { className: 'vw-detail-head' },
+      { className: 'vw-head' },
       h(
         'div',
-        { className: 'vw-detail-title' },
-        h('h2', null, detail.title || detail.name),
-        h(Badge, { tone: detail.mode }, T(VW_MODE_LABEL[detail.mode] || detail.mode)),
-        detail.count
-          ? h('span', { className: 'vw-hint' }, `${detail.count} ${T(VW_UNIT_LABEL[detail.mode] || '')}`)
-          : null,
-        detail.aspect ? h(Badge, null, detail.aspect) : null,
+        { className: 'vw-head-main' },
+        h('h2', { className: 'vw-title' }, detail.title || detail.name),
+        h(
+          'div',
+          { className: 'vw-chips' },
+          h(Badge, { tone: detail.mode }, T(VW_MODE_KEY[detail.mode] || detail.mode)),
+          detail.aspect ? h(Badge, null, detail.aspect) : null,
+          detail.count ? h(Badge, null, T('head.units', { n: detail.count, unit })) : null,
+        ),
+        h('div', { className: 'vw-path', title: detail.dir }, detail.dir),
       ),
       h(
         'div',
-        { className: 'vw-detail-sub' },
-        h('span', { className: 'vw-path', title: detail.dir }, detail.dir),
-        h(Btn, { size: 'sm', onClick: onRefresh }, T('action.refresh')),
+        { className: 'vw-head-actions' },
+        h(IconBtn, { icon: 'refresh', title: T('head.refresh'), onClick: onRefresh }),
       ),
     ),
+    !state?.engine?.ok
+      ? h(
+          'div',
+          { className: 'vw-banner' },
+          h(Icon, { name: 'spark', size: 16 }),
+          h('span', null, T('settings.noEngine')),
+        )
+      : null,
     h(
       'div',
       { className: 'vw-tabs', role: 'tablist' },
-      ['script', 'pipeline', 'artifacts'].map((id) =>
+      ['flow', 'script', 'output'].map((id) =>
         h(
           'button',
           {
@@ -813,31 +1160,43 @@ function ProjectDetail({ detail, tab, setTab, job, onRun, onCancel, onSave, onRe
             className: 'vw-tab' + (tab === id ? ' is-active' : ''),
             onClick: () => setTab(id),
           },
-          T('tab.' + id),
+          T('tabs.' + id),
         ),
       ),
     ),
     h(
       'div',
-      { className: 'vw-detail-body' },
-      tab === 'script'
-        ? h(ScriptTab, { detail, onSave, onRun })
-        : tab === 'pipeline'
-          ? h(PipelineTab, { detail, job, onRun, onCancel })
-          : h(ArtifactsTab, { detail }),
+      { className: 'vw-body' },
+      tab === 'flow'
+        ? h(FlowTab, {
+            detail,
+            job: projectJob,
+            results,
+            onRun,
+            onCancel,
+            onCopyLog,
+            copied,
+          })
+        : tab === 'script'
+          ? h(ScriptTab, { detail, onSave })
+          : h(OutputTab, { detail }),
     ),
   )
 }
 
 /* ===== 50-panels.js ===== */
-/* 顶部面板：设置、新建工程、安装引擎确认。 */
+/* 弹层：设置（引擎 / 扫描目录 / 环境体检 / 安装引擎）与新建工程。 */
 
-function SettingsPanel({ state, onSave, onClose }) {
+function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
   const [engine, setEngine] = useState(state?.settings?.engine || '')
   const [roots, setRoots] = useState(state?.settings?.roots || [])
   const [rootInput, setRootInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [confirmInstall, setConfirmInstall] = useState(false)
+  const current = state?.engine
+  const doctor = job && job.cmd === 'doctor' ? job : null
+  const running = job?.status === 'running'
 
   const addRoot = () => {
     const value = rootInput.trim()
@@ -860,13 +1219,25 @@ function SettingsPanel({ state, onSave, onClose }) {
   }
 
   return h(
-    'div',
-    { className: 'vw-panel' },
+    Modal,
+    { title: T('settings.title'), onClose, width: '560px' },
     h(
       'div',
-      { className: 'vw-panel-head' },
-      h('h3', null, T('settings.title')),
-      h(Btn, { size: 'sm', onClick: onClose }, T('action.close')),
+      { className: 'vw-setting' },
+      h('span', { className: 'vw-setting-label' }, T('settings.engineNow')),
+      h(
+        'div',
+        { className: 'vw-enginecard' + (current?.ok ? (current.deps ? '' : ' is-warn') : ' is-error') },
+        h('i', { className: 'vw-dot' }),
+        h(
+          'div',
+          { className: 'vw-enginecard-text' },
+          current?.ok
+            ? h('strong', null, `${T('rail.engine.ok', { version: current.version || '?' })} · ${T('settings.source.' + current.source)}`)
+            : h('strong', null, T('settings.noEngine')),
+          h('span', { className: 'vw-enginecard-path', title: current?.dir || '' }, current?.dir || (current?.tried || []).map((item) => item.path).join('  ·  ')),
+        ),
+      ),
     ),
     h(
       Field,
@@ -875,7 +1246,7 @@ function SettingsPanel({ state, onSave, onClose }) {
     ),
     h(
       Field,
-      { label: T('settings.roots') },
+      { label: T('settings.roots'), hint: T('settings.rootsHint') },
       h(
         'div',
         { className: 'vw-root-list' },
@@ -884,25 +1255,57 @@ function SettingsPanel({ state, onSave, onClose }) {
               h(
                 'div',
                 { key: root, className: 'vw-root-row' },
-                h('span', null, root),
-                h(Btn, { size: 'sm', onClick: () => removeRoot(root) }, T('action.remove')),
+                h('span', { className: 'vw-root-path', title: root }, root),
+                h(IconBtn, { icon: 'trash', title: T('settings.remove'), onClick: () => removeRoot(root) }),
               ),
             )
-          : h('p', { className: 'vw-hint' }, T('list.noRoots')),
+          : null,
       ),
       h(
         'div',
         { className: 'vw-row' },
-        h(Input, { value: rootInput, onChange: setRootInput, placeholder: T('list.rootPh') }),
-        h(Btn, { onClick: addRoot }, T('action.add')),
+        h(Input, { value: rootInput, onChange: setRootInput, placeholder: T('settings.rootPh'), onEnter: addRoot }),
+        h(Btn, { onClick: addRoot }, T('settings.addRoot')),
       ),
     ),
     h(
       'div',
-      { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: save, disabled: busy }, T('action.save')),
+      { className: 'vw-row vw-setting-actions' },
+      h(Btn, { variant: 'primary', onClick: save, disabled: busy }, T('settings.save')),
+      h(Btn, { onClick: onDoctor, disabled: !current?.ok || running }, T('settings.doctor')),
+      !current?.ok && !confirmInstall
+        ? h(Btn, { onClick: () => setConfirmInstall(true), disabled: running }, T('settings.install'))
+        : null,
       message ? h('span', { className: 'vw-hint' }, message) : null,
     ),
+    confirmInstall
+      ? h(
+          'div',
+          { className: 'vw-install' },
+          h('p', null, T('install.body')),
+          h(
+            'div',
+            { className: 'vw-row' },
+            h(Btn, { variant: 'primary', onClick: () => { setConfirmInstall(false); onInstall() } }, T('install.confirm')),
+            h(Btn, { onClick: () => setConfirmInstall(false) }, T('install.cancel')),
+          ),
+        )
+      : null,
+    !current?.ok && !confirmInstall ? h('p', { className: 'vw-hint' }, T('settings.installHint')) : null,
+    running && job?.title === 'install engine' ? h('p', { className: 'vw-hint' }, T('settings.installing')) : null,
+    doctor
+      ? h(
+          'div',
+          { className: 'vw-doctor' },
+          h(
+            'div',
+            { className: 'vw-doctor-head' },
+            h('span', { className: 'vw-setting-label' }, T('settings.doctorLog')),
+            h(Badge, { tone: doctor.status === 'done' ? 'ok' : doctor.status === 'failed' ? 'error' : 'idle' }, jobStatusText(doctor)),
+          ),
+          h('pre', { className: 'vw-log vw-log-sm' }, doctor.log || ''),
+        )
+      : null,
   )
 }
 
@@ -913,6 +1316,10 @@ function NewProjectPanel({ onCreate, onClose }) {
   const [message, setMessage] = useState('')
 
   const create = async () => {
+    if (!source.trim() || !dir.trim()) {
+      setMessage(T('new.required'))
+      return
+    }
     setBusy(true)
     setMessage('')
     try {
@@ -925,14 +1332,8 @@ function NewProjectPanel({ onCreate, onClose }) {
   }
 
   return h(
-    'div',
-    { className: 'vw-panel' },
-    h(
-      'div',
-      { className: 'vw-panel-head' },
-      h('h3', null, T('new.title')),
-      h(Btn, { size: 'sm', onClick: onClose }, T('action.close')),
-    ),
+    Modal,
+    { title: T('new.title'), onClose, width: '520px' },
     h(
       Field,
       { label: T('new.source') },
@@ -946,66 +1347,44 @@ function NewProjectPanel({ onCreate, onClose }) {
     h(
       'div',
       { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: create, disabled: busy || !source.trim() || !dir.trim() }, T('action.create')),
+      h(Btn, { variant: 'primary', onClick: create, disabled: busy }, T('new.create')),
+      h(Btn, { onClick: onClose }, T('new.cancel')),
       message ? h('span', { className: 'vw-alert' }, message) : null,
     ),
   )
 }
 
-function ConfirmInstall({ onConfirm, onCancel }) {
-  return h(
-    'div',
-    { className: 'vw-confirm' },
-    h('p', null, T('confirm.install')),
-    h(
-      'div',
-      { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: onConfirm }, T('action.install')),
-      h(Btn, { onClick: onCancel }, T('action.cancel')),
-    ),
-  )
-}
-
 /* ===== 90-app.js ===== */
-/* 根组件、顶部状态栏与客户端插件注册。 */
+/* 根组件：侧栏 + 主区 + 弹层；以及客户端插件注册（主面板、侧栏图标）。 */
 
 let vwLocaleSvc = null
 
-function Header({ state, running, onRefresh, onDoctor, onInstall, onTogglePanel }) {
-  const engine = state?.engine
-  const tried = (engine?.tried || []).map((item) => item.path).join('\n')
+const VW_STORE_SELECTED = 'vw:selectedDir'
+const VW_STORE_TAB = 'vw:tab'
+
+function vwLocalGet(key, fallback) {
+  try {
+    return globalThis.localStorage?.getItem(key) || fallback
+  } catch {
+    return fallback
+  }
+}
+
+function vwLocalSet(key, value) {
+  try {
+    globalThis.localStorage?.setItem(key, value)
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+}
+
+function EmptyState() {
   return h(
-    'header',
-    { className: 'vw-header' },
-    h(
-      'div',
-      { className: 'vw-brand' },
-      h('span', { className: 'vw-logo' }, h(PanelIcon, { size: 26 })),
-      h('div', { className: 'vw-brand-text' }, h('h1', null, T('app.title')), h('p', null, T('app.subtitle'))),
-    ),
-    h(
-      'div',
-      { className: 'vw-engine' },
-      engine?.ok
-        ? h(
-            'span',
-            { className: 'vw-engine-ok', title: engine.dir },
-            `${T('engine.ok', { version: engine.version || '?' })} · ${T('engine.source.' + engine.source)}`,
-          )
-        : h('span', { className: 'vw-engine-missing', title: tried }, T('engine.missing')),
-      engine?.ok && !engine.deps ? h('span', { className: 'vw-alert' }, T('engine.deps')) : null,
-    ),
-    h(
-      'div',
-      { className: 'vw-header-actions' },
-      h(Btn, { size: 'sm', onClick: onDoctor, disabled: !engine?.ok || running }, T('action.doctor')),
-      engine?.ok
-        ? null
-        : h(Btn, { size: 'sm', variant: 'primary', onClick: onInstall, disabled: running }, T('action.install')),
-      h(Btn, { size: 'sm', onClick: () => onTogglePanel('new') }, T('action.newProject')),
-      h(Btn, { size: 'sm', onClick: () => onTogglePanel('settings') }, T('action.settings')),
-      h(Btn, { size: 'sm', onClick: onRefresh }, T('action.refresh')),
-    ),
+    'div',
+    { className: 'vw-empty' },
+    h(BrandMark, { size: 44 }),
+    h('p', { className: 'vw-empty-title' }, T('misc.noProject')),
+    h('p', { className: 'vw-hint' }, T('misc.noProjectHint')),
   )
 }
 
@@ -1013,14 +1392,14 @@ function Workbench() {
   useLocaleTick(vwLocaleSvc)
   const [state, setState] = useState(null)
   const [loadError, setLoadError] = useState('')
-  const [selectedDir, setSelectedDir] = useState('')
+  const [selectedDir, setSelectedDir] = useState(() => vwLocalGet(VW_STORE_SELECTED, ''))
   const [detail, setDetail] = useState(null)
   const [detailError, setDetailError] = useState('')
-  const [tab, setTab] = useState('pipeline')
+  const [tab, setTab] = useState(() => vwLocalGet(VW_STORE_TAB, 'flow'))
   const [job, setJob] = useState(null)
   const [panel, setPanel] = useState(null)
-  const [confirmInstall, setConfirmInstall] = useState(false)
   const [toast, setToast] = useState('')
+  const [copied, setCopied] = useState(false)
 
   const loadState = useCallback(async () => {
     try {
@@ -1053,12 +1432,28 @@ function Workbench() {
     loadDetail(selectedDir)
   }, [selectedDir, loadDetail])
 
+  // 自动选第一个工程；选中的工程消失时回退。
+  useEffect(() => {
+    const projects = state?.projects || []
+    if (!projects.length) return
+    if (selectedDir && projects.some((project) => project.dir === selectedDir)) return
+    setSelectedDir(projects[0].dir)
+  }, [state, selectedDir])
+
+  useEffect(() => {
+    if (selectedDir) vwLocalSet(VW_STORE_SELECTED, selectedDir)
+  }, [selectedDir])
+
+  useEffect(() => {
+    vwLocalSet(VW_STORE_TAB, tab)
+  }, [tab])
+
   const jobId = job?.id || ''
   const running = job?.status === 'running'
 
-  // 任务运行期间轮询日志；结束后刷新工程与详情。
+  // 任务运行期间轮询日志；结束后刷新工程列表与详情。
   useEffect(() => {
-    if (!jobId || !running) return
+    if (!jobId || !running) return undefined
     let stopped = false
     const timer = setInterval(async () => {
       try {
@@ -1066,6 +1461,9 @@ function Workbench() {
         if (stopped) return
         setJob(data.job)
         if (data.job.status !== 'running') {
+          if (data.job.cmd === 'init' && data.job.status === 'done' && data.job.projectDir) {
+            setSelectedDir(data.job.projectDir)
+          }
           loadState()
           loadDetail(selectedDir)
         }
@@ -1085,13 +1483,19 @@ function Workbench() {
     return () => clearTimeout(timer)
   }, [toast])
 
+  useEffect(() => {
+    if (!copied) return undefined
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+
   const run = useCallback(
     async (cmd, args = [], dir) => {
       const target = dir || selectedDir || state?.roots?.[0] || ''
       try {
         const data = await vwApi('run', { method: 'POST', body: { cmd, dir: target, args } })
         setJob(data.job)
-        setTab('pipeline')
+        setTab('flow')
         setPanel(null)
       } catch (err) {
         setToast(err.message)
@@ -1107,6 +1511,15 @@ function Workbench() {
       setJob(data.job)
     } catch (err) {
       setToast(err.message)
+    }
+  }, [job])
+
+  const copyLog = useCallback(async () => {
+    try {
+      await globalThis.navigator?.clipboard?.writeText(job?.log || '')
+      setCopied(true)
+    } catch {
+      setToast(T('toast.copyFailed'))
     }
   }, [job])
 
@@ -1138,24 +1551,20 @@ function Workbench() {
       const data = await vwApi('run', { method: 'POST', body: { cmd: 'init', dir: parent, args: [source, dir] } })
       setJob(data.job)
       setPanel(null)
-      setTab('pipeline')
+      setTab('flow')
       await loadState()
     },
     [loadState],
   )
 
   const installEngine = useCallback(async () => {
-    setConfirmInstall(false)
     try {
       const data = await vwApi('engine/install', { method: 'POST', body: { confirm: true } })
       setJob(data.job)
-      setTab('pipeline')
     } catch (err) {
       setToast(err.message)
     }
   }, [])
-
-  const togglePanel = useCallback((name) => setPanel((current) => (current === name ? null : name)), [])
 
   if (!state) {
     return h(
@@ -1172,51 +1581,54 @@ function Workbench() {
     'div',
     { className: 'vw-root' },
     h('style', null, VW_STYLES),
-    h(Header, {
+    h(ProjectList, {
       state,
-      running,
-      onRefresh: loadState,
-      onDoctor: () => run('doctor', []),
-      onInstall: () => setConfirmInstall(true),
-      onTogglePanel: togglePanel,
+      selectedDir,
+      onSelect: setSelectedDir,
+      onNew: () => setPanel('new'),
+      onSettings: () => setPanel('settings'),
     }),
+    h(
+      'main',
+      { className: 'vw-main' },
+      detail
+        ? h(ProjectDetail, {
+            detail,
+            state,
+            tab,
+            setTab,
+            job,
+            results: state.results,
+            onRun: run,
+            onCancel: cancel,
+            onSave: saveScript,
+            onRefresh: () => {
+              loadDetail(selectedDir)
+              loadState()
+            },
+            onCopyLog: copyLog,
+            copied,
+          })
+        : detailError
+          ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))
+          : h(EmptyState),
+    ),
     panel === 'settings'
-      ? h(SettingsPanel, { state, onSave: saveSettings, onClose: () => setPanel(null) })
+      ? h(SettingsPanel, {
+          state,
+          onSave: saveSettings,
+          onClose: () => setPanel(null),
+          onDoctor: () => run('doctor', [], state.roots?.[0] || ''),
+          onInstall: installEngine,
+          job,
+        })
       : null,
     panel === 'new' ? h(NewProjectPanel, { onCreate: createProject, onClose: () => setPanel(null) }) : null,
-    confirmInstall
-      ? h(ConfirmInstall, { onConfirm: installEngine, onCancel: () => setConfirmInstall(false) })
-      : null,
-    h(
-      'div',
-      { className: 'vw-main' },
-      h('aside', { className: 'vw-side' }, h(ProjectList, { state, selectedDir, onSelect: setSelectedDir })),
-      h(
-        'section',
-        { className: 'vw-content' },
-        detail
-          ? h(ProjectDetail, {
-              detail,
-              tab,
-              setTab,
-              job,
-              onRun: run,
-              onCancel: cancel,
-              onSave: saveScript,
-              onRefresh: () => loadDetail(selectedDir),
-            })
-          : h(
-              'div',
-              { className: 'vw-empty' },
-              detailError ? T('error.generic', { message: detailError }) : T('misc.noProject'),
-            ),
-      ),
-    ),
     toast ? h('div', { className: 'vw-toast' }, toast) : null,
   )
 }
 
-/** 客户端插件入口：注册字典、主面板页面与侧栏图标。 */
+/** 客户端插件入口：注册字典、主面板页面和侧栏图标。 */
 function apply(ctx) {
   vwLocaleSvc = ctx.locale
   T = ctx.locale.bind(VW_NS)
@@ -1258,251 +1670,519 @@ function apply(ctx) {
 }
 
 /* ===== 99-styles.js ===== */
-/* 工作台样式：全部走宿主主题 token，浅色 / 深色自动跟随。 */
+/* 工作台样式：掬月纸风 —— 暖纸底、蓝墨字、靛青主色与宋体标题；深色主题自动切换。 */
 
 const VW_STYLES = `
 .vw-root {
-  --vw-bg: var(--dsw-alias-bg-base, #ffffff);
-  --vw-surface: var(--dsw-alias-bg-layer-1, #f7f7f8);
-  --vw-surface-2: var(--dsw-alias-bg-layer-2, #f0f0f2);
-  --vw-border: var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.12));
-  --vw-text: var(--dsw-alias-label-primary, #1c1c1e);
-  --vw-muted: var(--dsw-alias-label-secondary, #6b6b70);
-  --vw-brand: var(--dsw-alias-brand-primary, #2f6f7e);
-  --vw-ok: var(--dsw-alias-state-success-primary, #2e8b57);
-  --vw-warn: var(--dsw-alias-state-warn-primary, #b7791f);
-  --vw-error: var(--dsw-alias-state-error-primary, #c0392b);
-  --vw-idle: var(--dsw-alias-state-idle-primary, #8a8a90);
-  --vw-hover: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+  --vw-paper: #F5F3E9;
+  --vw-side: #EEEBE1;
+  --vw-surface: #FAF9F3;
+  --vw-ink: #233E4B;
+  --vw-muted: #536970;
+  --vw-line: #D6DCD6;
+  --vw-blue: #176EA5;
+  --vw-brand: #2A93DE;
+  --vw-tint: #E3EFF4;
+  --vw-hover: #D4E8F1;
+  --vw-secondary: #DCE6E6;
+  --vw-green: #386957;
+  --vw-green-bg: #E7EFE8;
+  --vw-red: #A94F40;
+  --vw-red-bg: #F7E9E0;
+  --vw-amber: #84571F;
+  --vw-amber-bg: #F6EEDB;
+  --vw-serif: "Songti SC", "STSongti-SC-Bold", "Songti TC", Georgia, "Noto Serif CJK SC", serif;
+  --vw-sans: var(--dsw-font-family, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
+  --vw-mono: var(--ds-font-family-code, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
   position: relative;
   display: flex;
-  flex-direction: column;
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: var(--vw-bg);
-  color: var(--vw-text);
+  background: var(--vw-paper);
+  color: var(--vw-ink);
+  font-family: var(--vw-sans);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
   font-variant-numeric: tabular-nums;
+}
+body[data-ds-dark-theme] .vw-root {
+  --vw-paper: #1B262C;
+  --vw-side: #151F24;
+  --vw-surface: #202E35;
+  --vw-ink: #E4ECEE;
+  --vw-muted: #9FB1B7;
+  --vw-line: #33454D;
+  --vw-blue: #6BB6DF;
+  --vw-brand: #4AA7DD;
+  --vw-tint: #22363F;
+  --vw-hover: #2A424C;
+  --vw-secondary: #2B3E46;
+  --vw-green: #7DB69A;
+  --vw-green-bg: #1E3229;
+  --vw-red: #E08B7C;
+  --vw-red-bg: #3A2420;
+  --vw-amber: #D9A55F;
+  --vw-amber-bg: #3A2F1D;
 }
 .vw-root, .vw-root * { box-sizing: border-box; }
 .vw-root h1, .vw-root h2, .vw-root h3, .vw-root p { margin: 0; }
 .vw-root button { font: inherit; }
 .vw-root svg { flex: none; }
 
-/* ---------- 顶栏 ---------- */
-.vw-header {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--vw-border);
-  background: var(--vw-surface);
-  flex: none;
-}
-.vw-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.vw-brand-text { min-width: 0; }
-.vw-brand-text h1 { font-size: 14.5px; font-weight: 650; white-space: nowrap; }
-.vw-brand-text p { font-size: 11px; color: var(--vw-muted); white-space: nowrap; }
-.vw-engine { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; overflow: hidden; }
-.vw-engine-ok { color: var(--vw-ok); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vw-engine-missing { color: var(--vw-error); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vw-header-actions { display: flex; gap: 6px; flex: none; }
-
-/* ---------- 基础控件 ---------- */
-.vw-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border: 1px solid var(--vw-border);
-  border-radius: 7px;
-  background: var(--vw-bg);
-  color: var(--vw-text);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.vw-btn:hover:not(:disabled) { background: var(--vw-hover); }
-.vw-btn:disabled { opacity: 0.5; cursor: default; }
-.vw-btn.is-sm { padding: 3px 9px; font-size: 12px; }
-.vw-btn.is-primary { background: var(--vw-brand); border-color: var(--vw-brand); color: #fff; }
-.vw-btn.is-primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--vw-brand); }
-.vw-btn.is-danger { border-color: var(--vw-error); color: var(--vw-error); }
-
-.vw-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--vw-border);
-  background: var(--vw-surface-2);
-  color: var(--vw-muted);
-  font-size: 11px;
-  white-space: nowrap;
-}
-.vw-badge.is-ok { color: var(--vw-ok); border-color: color-mix(in srgb, var(--vw-ok) 40%, transparent); }
-.vw-badge.is-error { color: var(--vw-error); border-color: color-mix(in srgb, var(--vw-error) 40%, transparent); }
-.vw-badge.is-warn { color: var(--vw-warn); border-color: color-mix(in srgb, var(--vw-warn) 40%, transparent); }
-.vw-badge.is-idle { color: var(--vw-idle); }
-.vw-badge.is-explainer, .vw-badge.is-cut, .vw-badge.is-talk, .vw-badge.is-demo { color: var(--vw-brand); border-color: color-mix(in srgb, var(--vw-brand) 40%, transparent); }
-
-.vw-input {
-  flex: 1;
-  min-width: 0;
-  padding: 5px 9px;
-  border: 1px solid var(--vw-border);
-  border-radius: 7px;
-  background: var(--vw-bg);
-  color: var(--vw-text);
-  font: inherit;
-}
-.vw-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
-.vw-field-label { font-size: 12px; font-weight: 600; }
-.vw-field-hint { font-size: 11px; color: var(--vw-muted); }
-.vw-row { display: flex; align-items: center; gap: 8px; }
-
-.vw-spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--vw-border);
-  border-top-color: var(--vw-brand);
-  border-radius: 50%;
-  animation: vw-spin 0.8s linear infinite;
-}
-@keyframes vw-spin { to { transform: rotate(360deg); } }
-
-.vw-hint { color: var(--vw-muted); font-size: 12px; }
-.vw-alert { color: var(--vw-error); font-size: 12px; }
-.vw-empty { padding: 28px 18px; text-align: center; color: var(--vw-muted); display: flex; flex-direction: column; gap: 6px; align-items: center; }
-.vw-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 40px; color: var(--vw-muted); }
-
-/* ---------- 主体 ---------- */
-.vw-main { flex: 1; min-height: 0; display: flex; }
-.vw-side { width: 280px; flex: none; border-right: 1px solid var(--vw-border); background: var(--vw-surface); overflow: auto; }
-.vw-content { flex: 1; min-width: 0; overflow: auto; }
-
-/* ---------- 工程列表 ---------- */
-.vw-list { display: flex; flex-direction: column; min-height: 0; }
-.vw-list-head { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 14px 6px; }
-.vw-list-title { font-weight: 650; }
-.vw-list-count { font-size: 11px; color: var(--vw-muted); }
-.vw-roots { padding: 0 14px 8px; display: flex; flex-direction: column; gap: 3px; }
-.vw-root { font-size: 11px; color: var(--vw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vw-projects { display: flex; flex-direction: column; padding: 0 8px 12px; gap: 3px; }
-.vw-project {
+/* ---------- 侧栏 ---------- */
+.vw-rail {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
+  width: 268px;
+  flex: none;
+  min-height: 0;
+  background: var(--vw-side);
+  border-right: 1px solid var(--vw-line);
+}
+.vw-rail-head { padding: 18px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
+.vw-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.vw-brand-text { min-width: 0; }
+.vw-brand-title {
+  font-family: var(--vw-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.vw-brand-sub { font-size: 11px; color: var(--vw-muted); margin-top: 2px; line-height: 1.4; }
+.vw-engine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--vw-line);
   border-radius: 8px;
+  background: transparent;
+  color: var(--vw-muted);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.vw-engine:hover { background: rgba(23, 110, 165, 0.06); }
+.vw-engine-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-engine-warn { flex: none; color: var(--vw-amber); }
+.vw-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--vw-green); flex: none; }
+.vw-engine.is-warn .vw-dot { background: var(--vw-amber); }
+.vw-engine.is-error .vw-dot { background: var(--vw-red); }
+.vw-engine.is-error { color: var(--vw-red); }
+
+.vw-rail-section { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 16px 6px; }
+.vw-rail-label { font-size: 12px; font-weight: 600; letter-spacing: 0.4px; }
+.vw-rail-count { font-size: 11px; color: var(--vw-muted); }
+.vw-proj-list { flex: 1; min-height: 0; overflow: auto; padding: 2px 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.vw-proj {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
-.vw-project:hover { background: var(--vw-hover); }
-.vw-project.is-active { background: var(--vw-bg); border-color: var(--vw-border); }
-.vw-project-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.vw-project-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vw-project-sub { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--vw-muted); min-width: 0; }
-.vw-project-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vw-dots { display: inline-flex; gap: 3px; flex: none; }
-.vw-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--vw-border); }
-.vw-dot.is-ok { background: var(--vw-ok); }
-.vw-dot.is-error { background: var(--vw-error); }
+.vw-proj:hover { background: rgba(23, 110, 165, 0.06); }
+.vw-proj.is-active { background: var(--vw-tint); }
+.vw-proj.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--vw-blue);
+}
+.vw-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 36px;
+  flex: none;
+  border: 1px solid var(--vw-line);
+  border-radius: 6px;
+  background: var(--vw-surface);
+  color: var(--vw-muted);
+  overflow: hidden;
+}
+.vw-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vw-proj-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.vw-proj-title { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-proj-meta { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--vw-muted); white-space: nowrap; }
+.vw-proj-sep { opacity: 0.6; }
+.vw-proj-final { display: inline-flex; color: var(--vw-green); margin-left: 2px; }
+.vw-proj-err { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 50%; background: var(--vw-red); color: #fff; font-size: 10px; font-weight: 700; margin-left: 2px; }
+.vw-rail-empty { padding: 28px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--vw-muted); }
+.vw-rail-empty-title { font-size: 12px; color: var(--vw-ink); }
+.vw-rail-empty-hint { font-size: 11px; line-height: 1.5; }
+.vw-rail-foot { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--vw-line); }
+.vw-rail-foot .vw-btn.is-primary { flex: 1; justify-content: center; }
 
-/* ---------- 详情 ---------- */
-.vw-detail { display: flex; flex-direction: column; min-height: 100%; }
-.vw-detail-head { padding: 14px 18px 8px; display: flex; flex-direction: column; gap: 4px; }
-.vw-detail-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.vw-detail-title h2 { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vw-detail-sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.vw-path { font-size: 11px; color: var(--vw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vw-tabs { display: flex; gap: 2px; padding: 0 18px; border-bottom: 1px solid var(--vw-border); }
-.vw-tab {
-  padding: 7px 12px;
-  border: none;
-  border-bottom: 2px solid transparent;
+/* ---------- 按钮 / 徽标 / 输入 ---------- */
+.vw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--vw-line);
+  border-radius: 7px;
+  background: var(--vw-surface);
+  color: var(--vw-ink);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.vw-btn:hover:not(:disabled) { background: var(--vw-hover); border-color: var(--vw-blue); }
+.vw-btn:disabled { opacity: 0.45; cursor: default; }
+.vw-btn.is-primary { background: var(--vw-blue); border-color: var(--vw-blue); color: #fff; }
+.vw-btn.is-primary:hover:not(:disabled) { background: #165B85; border-color: #165B85; }
+.vw-btn.is-danger { border-color: var(--vw-red); color: var(--vw-red); background: var(--vw-red-bg); }
+.vw-btn.is-sm { padding: 3px 9px; font-size: 11.5px; }
+.vw-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
   color: var(--vw-muted);
   cursor: pointer;
 }
-.vw-tab.is-active { color: var(--vw-text); border-bottom-color: var(--vw-brand); font-weight: 600; }
-.vw-detail-body { flex: 1; min-height: 0; padding: 14px 18px 24px; }
-
-/* ---------- 台本 ---------- */
-.vw-script { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 320px; }
-.vw-script-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.vw-file { font-family: var(--ds-font-family-code, ui-monospace, monospace); font-size: 12px; color: var(--vw-muted); }
-.vw-editor {
-  flex: 1;
-  min-height: 320px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--vw-border);
-  border-radius: 8px;
+.vw-iconbtn:hover:not(:disabled) { background: var(--vw-hover); color: var(--vw-blue); }
+.vw-iconbtn:disabled { opacity: 0.4; cursor: default; }
+.vw-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--vw-line);
   background: var(--vw-surface);
-  color: var(--vw-text);
-  font-family: var(--ds-font-family-code, ui-monospace, monospace);
-  font-size: 12px;
-  line-height: 1.55;
-  resize: vertical;
-  tab-size: 2;
+  color: var(--vw-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
 }
+.vw-badge.is-ok { color: var(--vw-green); border-color: color-mix(in srgb, var(--vw-green) 40%, transparent); background: var(--vw-green-bg); }
+.vw-badge.is-error { color: var(--vw-red); border-color: color-mix(in srgb, var(--vw-red) 40%, transparent); background: var(--vw-red-bg); }
+.vw-badge.is-warn { color: var(--vw-amber); border-color: color-mix(in srgb, var(--vw-amber) 40%, transparent); background: var(--vw-amber-bg); }
+.vw-badge.is-idle { color: var(--vw-muted); }
+.vw-badge.is-explainer, .vw-badge.is-cut, .vw-badge.is-talk, .vw-badge.is-demo {
+  color: var(--vw-blue);
+  border-color: color-mix(in srgb, var(--vw-blue) 35%, transparent);
+  background: var(--vw-tint);
+}
+.vw-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--vw-line);
+  border-radius: 7px;
+  background: var(--vw-surface);
+  color: var(--vw-ink);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.vw-input:focus { border-color: var(--vw-blue); }
+.vw-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+.vw-field-label { font-size: 12px; font-weight: 600; }
+.vw-field-hint { font-size: 11px; color: var(--vw-muted); line-height: 1.5; }
+.vw-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vw-hint { font-size: 11.5px; color: var(--vw-muted); }
+.vw-alert { font-size: 11.5px; color: var(--vw-red); }
+.vw-dirty { font-size: 11.5px; color: var(--vw-amber); }
 
-/* ---------- 流水线 ---------- */
-.vw-pipeline { display: flex; flex-direction: column; gap: 10px; }
-.vw-steps { display: flex; flex-wrap: wrap; gap: 6px; }
-.vw-job { border: 1px solid var(--vw-border); border-radius: 8px; overflow: hidden; }
-.vw-job-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--vw-surface); border-bottom: 1px solid var(--vw-border); }
-.vw-job-title { font-family: var(--ds-font-family-code, ui-monospace, monospace); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.vw-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1.6px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: vw-spin 0.8s linear infinite;
+  flex: none;
+}
+@keyframes vw-spin { to { transform: rotate(360deg); } }
+.vw-loading { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 48px; color: var(--vw-muted); }
+
+/* ---------- 主区 ---------- */
+.vw-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.vw-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 40px; text-align: center; color: var(--vw-muted); }
+.vw-empty-title { font-family: var(--vw-serif); font-size: 17px; font-weight: 700; color: var(--vw-ink); letter-spacing: 0.4px; }
+.vw-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vw-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 26px 10px; }
+.vw-head-main { min-width: 0; }
+.vw-title {
+  font-family: var(--vw-serif);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vw-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.vw-path { margin-top: 6px; font-family: var(--vw-mono); font-size: 11px; color: var(--vw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-head-actions { flex: none; padding-top: 2px; }
+.vw-banner {
+  margin: 0 26px 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--vw-amber) 40%, transparent);
+  border-radius: 8px;
+  background: var(--vw-amber-bg);
+  color: var(--vw-amber);
+  font-size: 12px;
+}
+.vw-tabs { display: flex; gap: 2px; padding: 0 26px; border-bottom: 1px solid var(--vw-line); flex: none; }
+.vw-tab {
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--vw-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.vw-tab:hover { color: var(--vw-ink); }
+.vw-tab.is-active { color: var(--vw-blue); border-bottom-color: var(--vw-blue); font-weight: 600; }
+.vw-body { flex: 1; min-height: 0; overflow: auto; padding: 18px 26px 32px; }
+
+/* ---------- 流程 ---------- */
+.vw-flow { display: flex; flex-direction: column; gap: 12px; }
+.vw-flow-hint { font-size: 11.5px; color: var(--vw-muted); }
+.vw-steps { display: flex; flex-wrap: wrap; gap: 8px; }
+.vw-step {
+  flex: 1 1 150px;
+  min-width: 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 11px 8px;
+  border: 1px solid var(--vw-line);
+  border-radius: 10px;
+  background: var(--vw-surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.vw-step:hover:not(:disabled) { border-color: var(--vw-blue); }
+.vw-step:disabled { cursor: default; }
+.vw-step.is-ready { border-color: var(--vw-blue); box-shadow: var(--vw-step-shadow, 0 1px 0 rgba(23, 110, 165, 0.12)); }
+.vw-step.is-running { border-color: var(--vw-blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vw-blue) 22%, transparent); }
+.vw-step.is-failed { border-color: var(--vw-red); background: var(--vw-red-bg); }
+.vw-step.is-done { background: color-mix(in srgb, var(--vw-tint) 55%, var(--vw-surface)); }
+.vw-step-top { display: flex; align-items: center; gap: 6px; }
+.vw-step-idx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid var(--vw-line);
+  background: var(--vw-side);
+  color: var(--vw-muted);
+  font-size: 10px;
+  flex: none;
+}
+.vw-step.is-done .vw-step-idx,
+.vw-step.is-ready .vw-step-idx { background: var(--vw-blue); border-color: var(--vw-blue); color: #fff; }
+.vw-step.is-failed .vw-step-idx { background: var(--vw-red); border-color: var(--vw-red); color: #fff; }
+.vw-step-label { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-step-state { flex: none; display: inline-flex; width: 15px; height: 15px; align-items: center; justify-content: center; color: var(--vw-green); }
+.vw-step.is-running .vw-step-state { color: var(--vw-blue); }
+.vw-step-desc { font-size: 11px; color: var(--vw-muted); line-height: 1.45; min-height: 16px; }
+.vw-step-foot { font-size: 10.5px; color: var(--vw-muted); }
+.vw-step.is-ready .vw-step-foot { color: var(--vw-blue); }
+
+.vw-flow-actions { display: flex; align-items: center; }
+.vw-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border: 1px solid var(--vw-blue);
+  border-radius: 8px;
+  background: var(--vw-blue);
+  color: #fff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.vw-next:hover:not(:disabled) { background: #165B85; }
+.vw-next.is-running { opacity: 0.8; cursor: default; }
+.vw-all-done { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--vw-green); font-weight: 600; }
+
+/* 日志 */
+.vw-logcard { border: 1px solid var(--vw-line); border-radius: 10px; background: var(--vw-surface); overflow: hidden; }
+.vw-logcard-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 12px; border-bottom: 1px solid var(--vw-line); }
+.vw-logcard-title { font-size: 12px; font-weight: 600; }
+.vw-logjob { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.vw-logjob code { font-family: var(--vw-mono); font-size: 11px; color: var(--vw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+.vw-logjob .vw-btn { margin-left: auto; }
 .vw-log {
   margin: 0;
-  padding: 10px 12px;
-  max-height: 360px;
+  padding: 12px;
+  max-height: 340px;
   overflow: auto;
-  background: var(--vw-bg);
-  font-family: var(--ds-font-family-code, ui-monospace, monospace);
+  background: transparent;
+  color: var(--vw-ink);
+  font-family: var(--vw-mono);
   font-size: 11.5px;
-  line-height: 1.5;
+  line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
 }
+.vw-log-sm { max-height: 180px; padding: 8px 10px; }
+.vw-log-empty { padding: 24px 14px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.vw-log-empty-title { font-size: 12px; color: var(--vw-ink); }
+.vw-log-truncated { padding: 6px 12px; border-top: 1px solid var(--vw-line); font-size: 11px; color: var(--vw-amber); }
+
+/* ---------- 台本 ---------- */
+.vw-script { display: flex; flex-direction: column; gap: 8px; min-height: 420px; }
+.vw-script-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vw-file { display: inline-flex; align-items: center; gap: 5px; font-family: var(--vw-mono); font-size: 11.5px; color: var(--vw-muted); }
+.vw-script-bar .vw-hint, .vw-script-bar .vw-dirty, .vw-script-bar .vw-alert { flex: 1; min-width: 120px; }
+.vw-editor {
+  flex: 1;
+  min-height: 380px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--vw-line);
+  border-radius: 10px;
+  background: var(--vw-surface);
+  color: var(--vw-ink);
+  font-family: var(--vw-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  tab-size: 2;
+}
+.vw-editor:focus { border-color: var(--vw-blue); }
 
 /* ---------- 产物 ---------- */
-.vw-artifacts { display: flex; flex-direction: column; gap: 12px; }
-.vw-card { border: 1px solid var(--vw-border); border-radius: 8px; padding: 12px; background: var(--vw-surface); display: flex; flex-direction: column; gap: 8px; }
-.vw-card h3 { font-size: 13px; font-weight: 650; }
-.vw-video { width: 100%; max-height: 460px; border-radius: 6px; background: #000; }
-.vw-image { width: 100%; border-radius: 6px; border: 1px solid var(--vw-border); }
+.vw-output { display: flex; flex-direction: column; gap: 12px; }
+.vw-output-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 48px 20px; text-align: center; color: var(--vw-muted); }
+.vw-output-empty-title { font-size: 13px; color: var(--vw-ink); }
+.vw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--vw-line);
+  border-radius: 10px;
+  background: var(--vw-surface);
+}
+.vw-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.vw-card-head h3 { font-size: 13px; font-weight: 650; }
+.vw-video { width: 100%; max-height: 460px; border-radius: 8px; background: #000; }
+.vw-image { width: 100%; border-radius: 8px; border: 1px solid var(--vw-line); display: block; }
 .vw-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.vw-review, .vw-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.vw-review-item { display: flex; flex-direction: column; gap: 3px; padding-bottom: 8px; border-bottom: 1px solid var(--vw-border); }
+.vw-review { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.vw-review-item { display: flex; flex-direction: column; gap: 3px; padding-bottom: 8px; border-bottom: 1px solid var(--vw-line); }
 .vw-review-item:last-child { border-bottom: none; padding-bottom: 0; }
 .vw-review-head { display: flex; align-items: center; gap: 8px; }
-.vw-issue { font-size: 12px; color: var(--vw-text); padding-left: 10px; border-left: 2px solid var(--vw-warn); }
+.vw-issue { font-size: 12px; padding-left: 10px; border-left: 2px solid var(--vw-amber); }
+.vw-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .vw-files li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; }
+.vw-file-name { font-family: var(--vw-mono); font-size: 11.5px; }
 
-/* ---------- 面板 / 确认 / 提示 ---------- */
-.vw-panel, .vw-confirm { padding: 14px 18px; border-bottom: 1px solid var(--vw-border); background: var(--vw-surface-2); }
-.vw-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.vw-root-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-.vw-root-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-.vw-confirm { display: flex; flex-direction: column; gap: 10px; }
+/* ---------- 弹层 ---------- */
+.vw-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 7vh 20px 20px;
+  background: rgba(35, 62, 75, 0.32);
+  backdrop-filter: blur(2px);
+}
+body[data-ds-dark-theme] .vw-overlay { background: rgba(0, 0, 0, 0.5); }
+.vw-modal {
+  width: min(560px, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  border: 1px solid var(--vw-line);
+  border-radius: 14px;
+  background: var(--vw-surface);
+  box-shadow: 0 18px 60px rgba(35, 62, 75, 0.28);
+  padding: 16px 20px 18px;
+}
+.vw-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.vw-modal-title { font-family: var(--vw-serif); font-size: 17px; font-weight: 700; letter-spacing: 0.4px; }
+.vw-setting { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.vw-setting-label { font-size: 11px; font-weight: 600; color: var(--vw-muted); letter-spacing: 0.4px; }
+.vw-enginecard {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--vw-line);
+  border-radius: 8px;
+  background: var(--vw-paper);
+}
+.vw-enginecard.is-warn { border-color: color-mix(in srgb, var(--vw-amber) 45%, transparent); }
+.vw-enginecard.is-error { border-color: color-mix(in srgb, var(--vw-red) 45%, transparent); }
+.vw-enginecard-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vw-enginecard-text strong { font-size: 12px; font-weight: 600; }
+.vw-enginecard-path { font-family: var(--vw-mono); font-size: 10.5px; color: var(--vw-muted); word-break: break-all; }
+.vw-root-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.vw-root-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.vw-root-path { font-family: var(--vw-mono); font-size: 11px; color: var(--vw-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-setting-actions { margin-top: 2px; }
+.vw-install {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--vw-amber) 40%, transparent);
+  border-radius: 8px;
+  background: var(--vw-amber-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.vw-doctor { margin-top: 12px; }
+.vw-doctor-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.vw-doctor .vw-log { border: 1px solid var(--vw-line); border-radius: 8px; background: var(--vw-paper); }
+
 .vw-toast {
   position: absolute;
   left: 50%;
-  bottom: 18px;
+  bottom: 20px;
   transform: translateX(-50%);
+  z-index: 40;
   max-width: 70%;
   padding: 8px 14px;
-  border-radius: 8px;
-  background: var(--vw-text);
-  color: var(--vw-bg);
+  border-radius: 9px;
+  background: var(--vw-ink);
+  color: var(--vw-paper);
   font-size: 12px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 24px rgba(35, 62, 75, 0.25);
 }
 `
     return { inject: ['slots', 'locale'], apply }

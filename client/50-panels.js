@@ -1,11 +1,15 @@
-/* 顶部面板：设置、新建工程、安装引擎确认。 */
+/* 弹层：设置（引擎 / 扫描目录 / 环境体检 / 安装引擎）与新建工程。 */
 
-function SettingsPanel({ state, onSave, onClose }) {
+function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
   const [engine, setEngine] = useState(state?.settings?.engine || '')
   const [roots, setRoots] = useState(state?.settings?.roots || [])
   const [rootInput, setRootInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [confirmInstall, setConfirmInstall] = useState(false)
+  const current = state?.engine
+  const doctor = job && job.cmd === 'doctor' ? job : null
+  const running = job?.status === 'running'
 
   const addRoot = () => {
     const value = rootInput.trim()
@@ -28,13 +32,25 @@ function SettingsPanel({ state, onSave, onClose }) {
   }
 
   return h(
-    'div',
-    { className: 'vw-panel' },
+    Modal,
+    { title: T('settings.title'), onClose, width: '560px' },
     h(
       'div',
-      { className: 'vw-panel-head' },
-      h('h3', null, T('settings.title')),
-      h(Btn, { size: 'sm', onClick: onClose }, T('action.close')),
+      { className: 'vw-setting' },
+      h('span', { className: 'vw-setting-label' }, T('settings.engineNow')),
+      h(
+        'div',
+        { className: 'vw-enginecard' + (current?.ok ? (current.deps ? '' : ' is-warn') : ' is-error') },
+        h('i', { className: 'vw-dot' }),
+        h(
+          'div',
+          { className: 'vw-enginecard-text' },
+          current?.ok
+            ? h('strong', null, `${T('rail.engine.ok', { version: current.version || '?' })} · ${T('settings.source.' + current.source)}`)
+            : h('strong', null, T('settings.noEngine')),
+          h('span', { className: 'vw-enginecard-path', title: current?.dir || '' }, current?.dir || (current?.tried || []).map((item) => item.path).join('  ·  ')),
+        ),
+      ),
     ),
     h(
       Field,
@@ -43,7 +59,7 @@ function SettingsPanel({ state, onSave, onClose }) {
     ),
     h(
       Field,
-      { label: T('settings.roots') },
+      { label: T('settings.roots'), hint: T('settings.rootsHint') },
       h(
         'div',
         { className: 'vw-root-list' },
@@ -52,25 +68,57 @@ function SettingsPanel({ state, onSave, onClose }) {
               h(
                 'div',
                 { key: root, className: 'vw-root-row' },
-                h('span', null, root),
-                h(Btn, { size: 'sm', onClick: () => removeRoot(root) }, T('action.remove')),
+                h('span', { className: 'vw-root-path', title: root }, root),
+                h(IconBtn, { icon: 'trash', title: T('settings.remove'), onClick: () => removeRoot(root) }),
               ),
             )
-          : h('p', { className: 'vw-hint' }, T('list.noRoots')),
+          : null,
       ),
       h(
         'div',
         { className: 'vw-row' },
-        h(Input, { value: rootInput, onChange: setRootInput, placeholder: T('list.rootPh') }),
-        h(Btn, { onClick: addRoot }, T('action.add')),
+        h(Input, { value: rootInput, onChange: setRootInput, placeholder: T('settings.rootPh'), onEnter: addRoot }),
+        h(Btn, { onClick: addRoot }, T('settings.addRoot')),
       ),
     ),
     h(
       'div',
-      { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: save, disabled: busy }, T('action.save')),
+      { className: 'vw-row vw-setting-actions' },
+      h(Btn, { variant: 'primary', onClick: save, disabled: busy }, T('settings.save')),
+      h(Btn, { onClick: onDoctor, disabled: !current?.ok || running }, T('settings.doctor')),
+      !current?.ok && !confirmInstall
+        ? h(Btn, { onClick: () => setConfirmInstall(true), disabled: running }, T('settings.install'))
+        : null,
       message ? h('span', { className: 'vw-hint' }, message) : null,
     ),
+    confirmInstall
+      ? h(
+          'div',
+          { className: 'vw-install' },
+          h('p', null, T('install.body')),
+          h(
+            'div',
+            { className: 'vw-row' },
+            h(Btn, { variant: 'primary', onClick: () => { setConfirmInstall(false); onInstall() } }, T('install.confirm')),
+            h(Btn, { onClick: () => setConfirmInstall(false) }, T('install.cancel')),
+          ),
+        )
+      : null,
+    !current?.ok && !confirmInstall ? h('p', { className: 'vw-hint' }, T('settings.installHint')) : null,
+    running && job?.title === 'install engine' ? h('p', { className: 'vw-hint' }, T('settings.installing')) : null,
+    doctor
+      ? h(
+          'div',
+          { className: 'vw-doctor' },
+          h(
+            'div',
+            { className: 'vw-doctor-head' },
+            h('span', { className: 'vw-setting-label' }, T('settings.doctorLog')),
+            h(Badge, { tone: doctor.status === 'done' ? 'ok' : doctor.status === 'failed' ? 'error' : 'idle' }, jobStatusText(doctor)),
+          ),
+          h('pre', { className: 'vw-log vw-log-sm' }, doctor.log || ''),
+        )
+      : null,
   )
 }
 
@@ -81,6 +129,10 @@ function NewProjectPanel({ onCreate, onClose }) {
   const [message, setMessage] = useState('')
 
   const create = async () => {
+    if (!source.trim() || !dir.trim()) {
+      setMessage(T('new.required'))
+      return
+    }
     setBusy(true)
     setMessage('')
     try {
@@ -93,14 +145,8 @@ function NewProjectPanel({ onCreate, onClose }) {
   }
 
   return h(
-    'div',
-    { className: 'vw-panel' },
-    h(
-      'div',
-      { className: 'vw-panel-head' },
-      h('h3', null, T('new.title')),
-      h(Btn, { size: 'sm', onClick: onClose }, T('action.close')),
-    ),
+    Modal,
+    { title: T('new.title'), onClose, width: '520px' },
     h(
       Field,
       { label: T('new.source') },
@@ -114,22 +160,9 @@ function NewProjectPanel({ onCreate, onClose }) {
     h(
       'div',
       { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: create, disabled: busy || !source.trim() || !dir.trim() }, T('action.create')),
+      h(Btn, { variant: 'primary', onClick: create, disabled: busy }, T('new.create')),
+      h(Btn, { onClick: onClose }, T('new.cancel')),
       message ? h('span', { className: 'vw-alert' }, message) : null,
-    ),
-  )
-}
-
-function ConfirmInstall({ onConfirm, onCancel }) {
-  return h(
-    'div',
-    { className: 'vw-confirm' },
-    h('p', null, T('confirm.install')),
-    h(
-      'div',
-      { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: onConfirm }, T('action.install')),
-      h(Btn, { onClick: onCancel }, T('action.cancel')),
     ),
   )
 }

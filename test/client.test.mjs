@@ -42,7 +42,7 @@ async function buildModule(React) {
     return {
       inject: ['slots', 'locale'],
       apply,
-      components: { Workbench, Header, ProjectList, ProjectDetail, ScriptTab, PipelineTab, ArtifactsTab, SettingsPanel, NewProjectPanel, ConfirmInstall },
+      components: { Workbench, ProjectList, ProjectDetail, FlowTab, ScriptTab, OutputTab, SettingsPanel, NewProjectPanel },
     }
   `
   const source = `module.exports = (function (require) {${header}\n${chunks.join('\n')}\n${footer}\n})(__require)`
@@ -129,6 +129,7 @@ const state = {
   settings: { engine: '', roots: [] },
   projects: [project],
   scan: { truncated: false, errors: [] },
+  results: {},
   jobs: [],
   commands: ['check'],
 }
@@ -159,43 +160,45 @@ run('各组件可以渲染', async () => {
   const render = (component, props) => Server.renderToStaticMarkup(h(component, props))
   const C = mod.components
 
-  const header = render(C.Header, { state, running: false, onRefresh() {}, onDoctor() {}, onInstall() {}, onTogglePanel() {} })
-  assert.match(header, /视频工作台/)
-  assert.match(header, /引擎 1\.0\.0/)
-
-  const list = render(C.ProjectList, { state, selectedDir: '/ws/demo', onSelect() {} })
+  const list = render(C.ProjectList, { state, selectedDir: '/ws/demo', onSelect() {}, onNew() {}, onSettings() {} })
+  assert.match(list, /视频工作台/)
+  assert.match(list, /引擎 1\.0\.0/)
   assert.match(list, /演示片/)
   assert.match(list, /讲解/)
 
-  const pipeline = render(C.ProjectDetail, {
+  const flow = render(C.ProjectDetail, {
     detail,
-    tab: 'pipeline',
+    state,
+    tab: 'flow',
     setTab() {},
-    job: { id: 'j1', title: 'vw check', status: 'running', code: null, log: 'hello', truncated: false },
+    results: {},
+    job: { id: 'j1', cmd: 'snap', title: 'vw snap', projectDir: '/ws/demo', status: 'running', code: null, log: 'hello', truncated: false, startedAt: Date.now() },
     onRun() {},
     onCancel() {},
     onSave() {},
     onRefresh() {},
+    onCopyLog() {},
+    copied: false,
   })
-  assert.match(pipeline, /校验台本/)
-  assert.match(pipeline, /出片/)
-  assert.match(pipeline, /hello/)
+  assert.match(flow, /校验台本/)
+  assert.match(flow, /出片/)
+  assert.match(flow, /hello/)
+  assert.match(flow, /运行中/)
 
-  const script = render(C.ProjectDetail, { detail, tab: 'script', setTab() {}, job: null, onRun() {}, onCancel() {}, onSave() {}, onRefresh() {} })
+  const script = render(C.ProjectDetail, { detail, state, tab: 'script', setTab() {}, job: null, results: {}, onRun() {}, onCancel() {}, onSave() {}, onRefresh() {}, onCopyLog() {}, copied: false })
   assert.match(script, /script\.json/)
   assert.match(script, /<textarea/)
 
-  const artifacts = render(C.ProjectDetail, { detail, tab: 'artifacts', setTab() {}, job: null, onRun() {}, onCancel() {}, onSave() {}, onRefresh() {} })
-  assert.match(artifacts, /<video/)
-  assert.match(artifacts, /video-workbench\/api\/file/)
-  assert.match(artifacts, /文字重叠/)
+  const output = render(C.ProjectDetail, { detail, state, tab: 'output', setTab() {}, job: null, results: {}, onRun() {}, onCancel() {}, onSave() {}, onRefresh() {}, onCopyLog() {}, copied: false })
+  assert.match(output, /<video/)
+  assert.match(output, /video-workbench\/api\/file/)
+  assert.match(output, /文字重叠/)
 
-  const settings = render(C.SettingsPanel, { state, onSave: async () => {}, onClose() {} })
+  const settings = render(C.SettingsPanel, { state, onSave: async () => {}, onClose() {}, onDoctor() {}, onInstall() {}, job: null })
   assert.match(settings, /引擎目录/)
+  assert.match(settings, /扫描目录/)
 
   const create = render(C.NewProjectPanel, { onCreate: async () => {}, onClose() {} })
   assert.match(create, /新建工程/)
 
-  const confirm = render(C.ConfirmInstall, { onConfirm() {}, onCancel() {} })
-  assert.match(confirm, /安装引擎/)
 })

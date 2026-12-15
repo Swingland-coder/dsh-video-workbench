@@ -10,7 +10,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.1.0'
+export const VERSION = '0.2.0'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -97,7 +97,18 @@ export function createState(ctx, config = {}) {
     config: isObject(config) ? config : {},
     settings: isObject(saved) ? saved : {},
     settingsFile,
-    jobs: new Jobs({ ctx }),
+    // 每个工程最近一次步骤结果：{ [dir]: { [cmd]: { status, code, at } } }。只存在内存里。
+    results: {},
+    jobs: new Jobs({
+      ctx,
+      onFinish: (job) => {
+        if (!job.projectDir || !job.cmd) return
+        if (job.status !== 'done' && job.status !== 'failed') return
+        const perProject = state.results[job.projectDir] || {}
+        perProject[job.cmd] = { status: job.status, code: job.code, at: job.endedAt || Date.now() }
+        state.results[job.projectDir] = perProject
+      },
+    }),
     scanCache: null,
 
     engine() {
@@ -226,6 +237,7 @@ async function stateRoute(state, res) {
     },
     projects: result.projects,
     scan: { truncated: result.truncated, errors: result.errors.slice(0, 5) },
+    results: state.results,
     jobs: state.jobs.list(10),
     commands: Object.keys(COMMANDS),
   })
@@ -309,7 +321,7 @@ async function runRoute(state, req, res) {
       : plan.cmd === 'init'
         ? plan.paths[1]
         : plan.paths[0]
-  const job = state.jobs.start({ title: `vw ${plan.cmd}`, steps, cwd: plan.dir, projectDir })
+  const job = state.jobs.start({ title: `vw ${plan.cmd}`, cmd: plan.cmd, steps, cwd: plan.dir, projectDir })
   json(res, 200, { job })
 }
 

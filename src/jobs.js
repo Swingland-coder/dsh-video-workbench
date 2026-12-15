@@ -26,6 +26,7 @@ function publicJob(job) {
   return {
     id: job.id,
     title: job.title,
+    cmd: job.cmd,
     status: job.status,
     code: job.code,
     startedAt: job.startedAt,
@@ -38,9 +39,10 @@ function publicJob(job) {
 }
 
 export class Jobs {
-  constructor({ ctx = null, env = process.env } = {}) {
+  constructor({ ctx = null, env = process.env, onFinish = null } = {}) {
     this.ctx = ctx
     this.env = env
+    this.onFinish = onFinish
     this.jobs = new Map()
   }
 
@@ -70,9 +72,9 @@ export class Jobs {
   }
 
   /**
-   * @param {{title: string, steps: Array<{cmd: string, args: string[], cwd?: string, label?: string, env?: NodeJS.ProcessEnv}>, cwd: string, projectDir?: string|null}} input
+   * @param {{title: string, cmd?: string|null, steps: Array<{cmd: string, args: string[], cwd?: string, label?: string, env?: NodeJS.ProcessEnv}>, cwd: string, projectDir?: string|null}} input
    */
-  start({ title, steps, cwd, projectDir = null }) {
+  start({ title, cmd = null, steps, cwd, projectDir = null }) {
     if (!Array.isArray(steps) || !steps.length) throw fail(400, '没有可执行的步骤')
     if (this.runningCount() >= MAX_RUNNING) throw fail(429, '已有多个任务在运行，请稍后再试')
     if (projectDir && this.hasRunningFor(projectDir)) throw fail(409, '这个工程已有任务在运行')
@@ -80,6 +82,7 @@ export class Jobs {
     const job = {
       id: randomUUID(),
       title: String(title || 'task'),
+      cmd: typeof cmd === 'string' && cmd ? cmd : null,
       steps,
       cwd,
       projectDir,
@@ -168,6 +171,11 @@ export class Jobs {
       job.code = job.cancelled ? 130 : 0
     }
     job.endedAt = Date.now()
+    try {
+      this.onFinish?.(job)
+    } catch {
+      /* 记录最近结果失败不影响任务 */
+    }
   }
 
   runStep(job, step) {

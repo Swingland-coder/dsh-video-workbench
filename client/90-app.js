@@ -1,42 +1,33 @@
-/* 根组件、顶部状态栏与客户端插件注册。 */
+/* 根组件：侧栏 + 主区 + 弹层；以及客户端插件注册（主面板、侧栏图标）。 */
 
 let vwLocaleSvc = null
 
-function Header({ state, running, onRefresh, onDoctor, onInstall, onTogglePanel }) {
-  const engine = state?.engine
-  const tried = (engine?.tried || []).map((item) => item.path).join('\n')
+const VW_STORE_SELECTED = 'vw:selectedDir'
+const VW_STORE_TAB = 'vw:tab'
+
+function vwLocalGet(key, fallback) {
+  try {
+    return globalThis.localStorage?.getItem(key) || fallback
+  } catch {
+    return fallback
+  }
+}
+
+function vwLocalSet(key, value) {
+  try {
+    globalThis.localStorage?.setItem(key, value)
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+}
+
+function EmptyState() {
   return h(
-    'header',
-    { className: 'vw-header' },
-    h(
-      'div',
-      { className: 'vw-brand' },
-      h('span', { className: 'vw-logo' }, h(PanelIcon, { size: 26 })),
-      h('div', { className: 'vw-brand-text' }, h('h1', null, T('app.title')), h('p', null, T('app.subtitle'))),
-    ),
-    h(
-      'div',
-      { className: 'vw-engine' },
-      engine?.ok
-        ? h(
-            'span',
-            { className: 'vw-engine-ok', title: engine.dir },
-            `${T('engine.ok', { version: engine.version || '?' })} · ${T('engine.source.' + engine.source)}`,
-          )
-        : h('span', { className: 'vw-engine-missing', title: tried }, T('engine.missing')),
-      engine?.ok && !engine.deps ? h('span', { className: 'vw-alert' }, T('engine.deps')) : null,
-    ),
-    h(
-      'div',
-      { className: 'vw-header-actions' },
-      h(Btn, { size: 'sm', onClick: onDoctor, disabled: !engine?.ok || running }, T('action.doctor')),
-      engine?.ok
-        ? null
-        : h(Btn, { size: 'sm', variant: 'primary', onClick: onInstall, disabled: running }, T('action.install')),
-      h(Btn, { size: 'sm', onClick: () => onTogglePanel('new') }, T('action.newProject')),
-      h(Btn, { size: 'sm', onClick: () => onTogglePanel('settings') }, T('action.settings')),
-      h(Btn, { size: 'sm', onClick: onRefresh }, T('action.refresh')),
-    ),
+    'div',
+    { className: 'vw-empty' },
+    h(BrandMark, { size: 44 }),
+    h('p', { className: 'vw-empty-title' }, T('misc.noProject')),
+    h('p', { className: 'vw-hint' }, T('misc.noProjectHint')),
   )
 }
 
@@ -44,14 +35,14 @@ function Workbench() {
   useLocaleTick(vwLocaleSvc)
   const [state, setState] = useState(null)
   const [loadError, setLoadError] = useState('')
-  const [selectedDir, setSelectedDir] = useState('')
+  const [selectedDir, setSelectedDir] = useState(() => vwLocalGet(VW_STORE_SELECTED, ''))
   const [detail, setDetail] = useState(null)
   const [detailError, setDetailError] = useState('')
-  const [tab, setTab] = useState('pipeline')
+  const [tab, setTab] = useState(() => vwLocalGet(VW_STORE_TAB, 'flow'))
   const [job, setJob] = useState(null)
   const [panel, setPanel] = useState(null)
-  const [confirmInstall, setConfirmInstall] = useState(false)
   const [toast, setToast] = useState('')
+  const [copied, setCopied] = useState(false)
 
   const loadState = useCallback(async () => {
     try {
@@ -84,12 +75,28 @@ function Workbench() {
     loadDetail(selectedDir)
   }, [selectedDir, loadDetail])
 
+  // 自动选第一个工程；选中的工程消失时回退。
+  useEffect(() => {
+    const projects = state?.projects || []
+    if (!projects.length) return
+    if (selectedDir && projects.some((project) => project.dir === selectedDir)) return
+    setSelectedDir(projects[0].dir)
+  }, [state, selectedDir])
+
+  useEffect(() => {
+    if (selectedDir) vwLocalSet(VW_STORE_SELECTED, selectedDir)
+  }, [selectedDir])
+
+  useEffect(() => {
+    vwLocalSet(VW_STORE_TAB, tab)
+  }, [tab])
+
   const jobId = job?.id || ''
   const running = job?.status === 'running'
 
-  // 任务运行期间轮询日志；结束后刷新工程与详情。
+  // 任务运行期间轮询日志；结束后刷新工程列表与详情。
   useEffect(() => {
-    if (!jobId || !running) return
+    if (!jobId || !running) return undefined
     let stopped = false
     const timer = setInterval(async () => {
       try {
@@ -97,6 +104,9 @@ function Workbench() {
         if (stopped) return
         setJob(data.job)
         if (data.job.status !== 'running') {
+          if (data.job.cmd === 'init' && data.job.status === 'done' && data.job.projectDir) {
+            setSelectedDir(data.job.projectDir)
+          }
           loadState()
           loadDetail(selectedDir)
         }
@@ -116,13 +126,19 @@ function Workbench() {
     return () => clearTimeout(timer)
   }, [toast])
 
+  useEffect(() => {
+    if (!copied) return undefined
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+
   const run = useCallback(
     async (cmd, args = [], dir) => {
       const target = dir || selectedDir || state?.roots?.[0] || ''
       try {
         const data = await vwApi('run', { method: 'POST', body: { cmd, dir: target, args } })
         setJob(data.job)
-        setTab('pipeline')
+        setTab('flow')
         setPanel(null)
       } catch (err) {
         setToast(err.message)
@@ -138,6 +154,15 @@ function Workbench() {
       setJob(data.job)
     } catch (err) {
       setToast(err.message)
+    }
+  }, [job])
+
+  const copyLog = useCallback(async () => {
+    try {
+      await globalThis.navigator?.clipboard?.writeText(job?.log || '')
+      setCopied(true)
+    } catch {
+      setToast(T('toast.copyFailed'))
     }
   }, [job])
 
@@ -169,24 +194,20 @@ function Workbench() {
       const data = await vwApi('run', { method: 'POST', body: { cmd: 'init', dir: parent, args: [source, dir] } })
       setJob(data.job)
       setPanel(null)
-      setTab('pipeline')
+      setTab('flow')
       await loadState()
     },
     [loadState],
   )
 
   const installEngine = useCallback(async () => {
-    setConfirmInstall(false)
     try {
       const data = await vwApi('engine/install', { method: 'POST', body: { confirm: true } })
       setJob(data.job)
-      setTab('pipeline')
     } catch (err) {
       setToast(err.message)
     }
   }, [])
-
-  const togglePanel = useCallback((name) => setPanel((current) => (current === name ? null : name)), [])
 
   if (!state) {
     return h(
@@ -203,51 +224,54 @@ function Workbench() {
     'div',
     { className: 'vw-root' },
     h('style', null, VW_STYLES),
-    h(Header, {
+    h(ProjectList, {
       state,
-      running,
-      onRefresh: loadState,
-      onDoctor: () => run('doctor', []),
-      onInstall: () => setConfirmInstall(true),
-      onTogglePanel: togglePanel,
+      selectedDir,
+      onSelect: setSelectedDir,
+      onNew: () => setPanel('new'),
+      onSettings: () => setPanel('settings'),
     }),
+    h(
+      'main',
+      { className: 'vw-main' },
+      detail
+        ? h(ProjectDetail, {
+            detail,
+            state,
+            tab,
+            setTab,
+            job,
+            results: state.results,
+            onRun: run,
+            onCancel: cancel,
+            onSave: saveScript,
+            onRefresh: () => {
+              loadDetail(selectedDir)
+              loadState()
+            },
+            onCopyLog: copyLog,
+            copied,
+          })
+        : detailError
+          ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))
+          : h(EmptyState),
+    ),
     panel === 'settings'
-      ? h(SettingsPanel, { state, onSave: saveSettings, onClose: () => setPanel(null) })
+      ? h(SettingsPanel, {
+          state,
+          onSave: saveSettings,
+          onClose: () => setPanel(null),
+          onDoctor: () => run('doctor', [], state.roots?.[0] || ''),
+          onInstall: installEngine,
+          job,
+        })
       : null,
     panel === 'new' ? h(NewProjectPanel, { onCreate: createProject, onClose: () => setPanel(null) }) : null,
-    confirmInstall
-      ? h(ConfirmInstall, { onConfirm: installEngine, onCancel: () => setConfirmInstall(false) })
-      : null,
-    h(
-      'div',
-      { className: 'vw-main' },
-      h('aside', { className: 'vw-side' }, h(ProjectList, { state, selectedDir, onSelect: setSelectedDir })),
-      h(
-        'section',
-        { className: 'vw-content' },
-        detail
-          ? h(ProjectDetail, {
-              detail,
-              tab,
-              setTab,
-              job,
-              onRun: run,
-              onCancel: cancel,
-              onSave: saveScript,
-              onRefresh: () => loadDetail(selectedDir),
-            })
-          : h(
-              'div',
-              { className: 'vw-empty' },
-              detailError ? T('error.generic', { message: detailError }) : T('misc.noProject'),
-            ),
-      ),
-    ),
     toast ? h('div', { className: 'vw-toast' }, toast) : null,
   )
 }
 
-/** 客户端插件入口：注册字典、主面板页面与侧栏图标。 */
+/** 客户端插件入口：注册字典、主面板页面和侧栏图标。 */
 function apply(ctx) {
   vwLocaleSvc = ctx.locale
   T = ctx.locale.bind(VW_NS)

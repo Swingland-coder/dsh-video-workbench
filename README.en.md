@@ -4,7 +4,7 @@ English | [简体中文](README.md)
 
 Brings [video-make-master](https://github.com/Swingland-coder/video-make-master) into DeepSeek Harness (DSH):
 
-- **A workbench for people** — a sidebar panel that lists the video projects in your workspaces, runs the per-mode pipeline (validate → voice + compile → frames → render) with live logs, and previews the finished video.
+- **A workbench for people** — a paper-toned sidebar panel that lists the video projects in your workspaces, runs the per-mode pipeline as a step strip (validate → voice + compile → frames → render) with live logs, and previews the finished video.
 - **A skill for the agent** — the plugin registers the bundled `SKILL.md` as a DSH skill. The model loads it by name through the `skill` tool, and the body already contains the resolved engine path.
 
 The plugin does not ship the render engine itself (Remotion and friends are a few hundred MB). It **discovers projects, runs commands, and gives humans and models one entry point**.
@@ -21,28 +21,29 @@ Requires DSH `>=0.2.1-rc.2 <0.3.0` and Node ≥ 20.
 
 ## Quick start
 
-1. **Install the engine.** Open the Video Workbench panel. If no engine is found, press *Install engine*: it clones video-make-master from GitHub into `$DSH_HOME/video-workbench/engine`, then runs `npm install` and the asset download (a few hundred MB; needs `git` and `npm`). If you already have an engine, point the plugin at it under *Settings*.
-2. **Pick a project.** The left column lists every directory under the scan roots that contains `script.json` / `cut.json` / `talk.json` / `demo.json`, newest first.
-3. **Run the pipeline.** The Pipeline tab offers the buttons for the project's mode:
+1. **Install the engine.** Open the Video Workbench panel. The engine is auto-detected (a `video-make-master` inside a DSH workspace counts too); when none is found, open *Settings* (gear at the bottom left) → *Install engine*: it clones into `$DSH_HOME/video-workbench/engine`, then runs `npm install` and the asset download (a few hundred MB; needs `git` and `npm`). If you already have an engine, point the plugin at it under *Settings*.
+2. **Pick a project.** The left column lists every directory under the scan roots that contains `script.json` / `cut.json` / `talk.json` / `demo.json`, newest first, each with a contact-sheet thumbnail and a mode badge.
+3. **Run the flow.** The Flow tab lays the mode's steps out as a step strip — done ones get a check, failures turn red; click any step to rerun it, or press *Next: …* to advance in order:
 
    | Mode | Marker | Steps |
    |---|---|---|
-   | Explainer | `script.json` | validate → voice + compile → settled frames → visual review → render / render draft |
+   | Explainer | `script.json` | validate → voice + compile → settled frames → visual review → render |
    | Cut | `cut.json` | validate + compile → settled frames → render |
    | Commentary | `talk.json` | transcript → validate + compile → settled frames → render |
    | Demo | `demo.json` | validate + compile → settled frames → render |
 
-4. **Watch the result.** The Artifacts tab plays `out/final.mp4` (seekable), shows the `contact.jpg` sheet, a timeline summary and the `review.json` findings.
+4. **Watch the result.** The Output tab plays `out/final.mp4` (seekable), shows the `contact.jpg` sheet, a timeline summary and the `review.json` findings.
 
-*Check environment* in the header runs `vw doctor`, which tells you exactly what to install when ffmpeg, Python or the TTS engine is missing.
+*Check environment* under *Settings* runs `vw doctor`, which tells you exactly what to install when ffmpeg, Python or the TTS engine is missing.
 
 ## What the workbench does
 
-- **Project list** — mode, unit count (beats / points / scenes), status dots for timeline / contact sheet / final video, and a red dot when the script does not parse.
-- **Script** — edit the marker file and save; invalid JSON is reported before saving. Validation runs against the file on disk, so it is disabled while there are unsaved changes.
-- **Pipeline** — one job per project at a time, live log, cancel (the whole process group, including ffmpeg / Remotion children, goes away).
-- **Artifacts** — video preview over HTTP Range, cache-busted contact sheet, timeline summary, per-beat review issues.
-- **Settings** — engine directory and scan roots.
+- **Project list** — contact-sheet thumbnail, mode, unit count (beats / points / scenes); a green check when a final video exists, a red mark when the script does not parse. Selection and the active tab are remembered.
+- **Step strip** — each step's state is derived from artifacts (timeline / contact sheet / review / final); failed and running steps are coloured separately, and *Next* finds the first unfinished step.
+- **Log** — live, copyable, cancellable (the whole process group, including ffmpeg / Remotion children, goes away); one job per project at a time.
+- **Script** — edit the marker file and save; invalid JSON is reported before saving.
+- **Output** — video preview over HTTP Range, cache-busted contact sheet, timeline summary, per-beat review issues.
+- **Settings** — engine status, engine directory, scan roots, environment check and one-click engine install (with confirmation).
 - **New project** — give a source file (PDF / Markdown / text) and a target directory to run `vw init`.
 
 ## Agent skill

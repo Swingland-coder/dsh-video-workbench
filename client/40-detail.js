@@ -1,6 +1,6 @@
-/* 工程详情：台本编辑、流水线运行与日志、产物预览。 */
+/* 工程详情：流程（步骤 + 日志）、台本编辑、产物预览。 */
 
-function ScriptTab({ detail, onSave, onRun }) {
+function ScriptTab({ detail, onSave }) {
   const [text, setText] = useState(detail.scriptText || '')
   const [saving, setSaving] = useState(false)
   useEffect(() => {
@@ -34,12 +34,15 @@ function ScriptTab({ detail, onSave, onRun }) {
     h(
       'div',
       { className: 'vw-script-bar' },
-      h('span', { className: 'vw-file' }, detail.scriptFile),
-      problem ? h('span', { className: 'vw-alert' }, problem) : dirty ? h('span', { className: 'vw-hint' }, T('script.dirty')) : null,
-      h(Btn, { size: 'sm', onClick: () => onRun('check', ['.']), disabled: dirty }, T('step.check')),
+      h('span', { className: 'vw-file' }, h(Icon, { name: 'terminal', size: 14 }), detail.scriptFile),
+      problem
+        ? h('span', { className: 'vw-alert' }, problem)
+        : dirty
+          ? h('span', { className: 'vw-dirty' }, T('script.dirty'))
+          : h('span', { className: 'vw-hint' }, T('script.hint')),
       h(
         Btn,
-        { size: 'sm', variant: 'primary', onClick: save, disabled: !dirty || !!problem || saving },
+        { variant: 'primary', onClick: save, disabled: !dirty || !!problem || saving, size: 'sm' },
         saving ? '…' : T('script.save'),
       ),
     ),
@@ -59,16 +62,44 @@ function jobTone(job) {
   return 'idle'
 }
 
-function jobLabel(job) {
-  if (job.status === 'running') return T('pipeline.running')
-  if (job.status === 'done') return T('pipeline.done')
-  if (job.status === 'cancelled') return T('pipeline.cancelled')
-  return T('pipeline.failed', { code: job.code ?? '?' })
+function jobStatusText(job) {
+  if (job.status === 'running') return T('flow.status.running')
+  if (job.status === 'done') return T('flow.status.done')
+  if (job.status === 'failed') return T('flow.status.failed')
+  return T('flow.status.pending')
 }
 
-function PipelineTab({ detail, job, onRun, onCancel }) {
+function StepCard({ step, index, state, disabled, onClick }) {
+  const label = T(step.label)
+  const desc = T(step.desc)
+  const statusIcon =
+    state === 'running' ? h(Spinner) : state === 'done' ? h(Icon, { name: 'check', size: 15 }) : null
+  return h(
+    'button',
+    {
+      type: 'button',
+      className: 'vw-step is-' + state,
+      onClick,
+      disabled,
+      title: desc,
+    },
+    h(
+      'span',
+      { className: 'vw-step-top' },
+      h('span', { className: 'vw-step-idx' }, String(index + 1)),
+      h('span', { className: 'vw-step-label' }, label),
+      h('span', { className: 'vw-step-state' }, statusIcon),
+    ),
+    h('span', { className: 'vw-step-desc' }, desc),
+    h('span', { className: 'vw-step-foot' }, T('flow.status.' + state)),
+  )
+}
+
+function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied }) {
   const steps = VW_STEPS[detail.mode] || []
-  const running = job?.status === 'running'
+  const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null)
+  const running = job?.status === 'running' && job.projectDir === detail.dir
+  const nextIndex = states.findIndex((state) => state === 'ready')
   const logRef = useRef(null)
 
   useEffect(() => {
@@ -76,74 +107,149 @@ function PipelineTab({ detail, job, onRun, onCancel }) {
     if (node) node.scrollTop = node.scrollHeight
   }, [job?.log])
 
+  const runStep = (index) => {
+    const step = steps[index]
+    if (step) onRun(step.cmd, ['.'])
+  }
+
   return h(
     'div',
-    { className: 'vw-pipeline' },
-    h('p', { className: 'vw-hint' }, T('pipeline.hint')),
+    { className: 'vw-flow' },
+    h('p', { className: 'vw-flow-hint' }, T('flow.hint')),
     h(
       'div',
       { className: 'vw-steps' },
       steps.map((step, index) =>
-        h(
-          Btn,
-          { key: step.cmd + ':' + index, onClick: () => onRun(step.cmd, step.args), disabled: running },
-          T(step.label),
-        ),
+        h(StepCard, {
+          key: step.cmd + ':' + index,
+          step,
+          index,
+          state: states[index] || 'pending',
+          disabled: running,
+          onClick: () => runStep(index),
+        }),
       ),
     ),
     h(
       'div',
-      { className: 'vw-job' },
+      { className: 'vw-flow-actions' },
+      running
+        ? h(
+            'button',
+            { type: 'button', className: 'vw-next is-running', disabled: true },
+            h(Spinner),
+            h('span', null, T('flow.running', { label: T(steps[states.indexOf('running')]?.label || '') })),
+          )
+        : nextIndex >= 0
+          ? h(
+              'button',
+              { type: 'button', className: 'vw-next', onClick: () => runStep(nextIndex) },
+              h(Icon, { name: 'play', size: 13 }),
+              h('span', null, T('flow.next', { label: T(steps[nextIndex].label) })),
+            )
+          : h(
+              'span',
+              { className: 'vw-all-done' },
+              h(Icon, { name: 'check', size: 15 }),
+              h('span', null, T('flow.allDone')),
+            ),
+    ),
+    h(
+      'div',
+      { className: 'vw-logcard' },
       h(
         'div',
-        { className: 'vw-job-head' },
+        { className: 'vw-logcard-head' },
+        h('span', { className: 'vw-logcard-title' }, T('flow.log')),
         job
-          ? h('span', { className: 'vw-job-title' }, job.title)
-          : h('span', { className: 'vw-hint' }, T('pipeline.empty')),
-        job ? h(Badge, { tone: jobTone(job) }, jobLabel(job)) : null,
-        running ? h(Btn, { size: 'sm', variant: 'danger', onClick: onCancel }, T('action.cancel')) : null,
+          ? h(
+              'span',
+              { className: 'vw-logjob' },
+              h('code', null, job.title),
+              h(Badge, { tone: jobTone(job) }, jobStatusText(job)),
+              h('span', { className: 'vw-hint' }, T('flow.elapsed', { s: vwElapsed(job) })),
+              job.status === 'failed' ? h('span', { className: 'vw-hint' }, T('flow.exit', { code: job.code ?? '?' })) : null,
+            )
+          : null,
+        job?.log
+          ? h(
+              Btn,
+              { size: 'sm', onClick: onCopyLog, title: T('flow.copy') },
+              h(Icon, { name: 'copy', size: 12 }),
+              h('span', null, copied ? T('flow.copied') : T('flow.copy')),
+            )
+          : null,
+        job?.status === 'running'
+          ? h(
+              Btn,
+              { size: 'sm', variant: 'danger', onClick: onCancel },
+              h(Icon, { name: 'stop', size: 12 }),
+              h('span', null, T('flow.cancel')),
+            )
+          : null,
       ),
-      h('pre', { className: 'vw-log', ref: logRef }, job?.log || ''),
-      job?.truncated ? h('p', { className: 'vw-hint' }, T('pipeline.truncated')) : null,
+      job
+        ? h('pre', { className: 'vw-log', ref: logRef }, job.log || '')
+        : h(
+            'div',
+            { className: 'vw-log-empty' },
+            h('p', { className: 'vw-log-empty-title' }, T('flow.empty')),
+            h('p', { className: 'vw-hint' }, T('flow.emptyHint')),
+          ),
+      job?.truncated ? h('p', { className: 'vw-log-truncated' }, T('flow.truncated')) : null,
     ),
   )
 }
 
-function ArtifactsTab({ detail }) {
+function OutputTab({ detail }) {
   const dir = detail.dir
   const timeline = detail.timeline
   const review = detail.review
   const hasMedia = detail.final || detail.draft || detail.contactMtime || timeline || review
 
+  if (!hasMedia) {
+    return h(
+      'div',
+      { className: 'vw-output-empty' },
+      h(Icon, { name: 'image', size: 26 }),
+      h('p', { className: 'vw-output-empty-title' }, T('output.none')),
+      h('p', { className: 'vw-hint' }, T('output.noneHint')),
+    )
+  }
+
   return h(
     'div',
-    { className: 'vw-artifacts' },
-    hasMedia ? null : h('p', { className: 'vw-hint' }, T('artifacts.none')),
+    { className: 'vw-output' },
     detail.final
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, `${T('artifacts.final')} · ${vwFormatBytes(detail.final.bytes)}`),
-          h('video', { className: 'vw-video', controls: true, preload: 'metadata', src: vwFileUrl(dir, 'out/final.mp4') }),
+          h(
+            'div',
+            { className: 'vw-card-head' },
+            h('h3', null, T('output.final')),
+            h('span', { className: 'vw-hint' }, vwFormatBytes(detail.final.bytes)),
+          ),
+          h('video', { className: 'vw-video', controls: true, preload: 'metadata', src: vwFileUrl(dir, 'out/final.mp4', detail.final.mtime) }),
         )
       : null,
     detail.draft
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, T('artifacts.draft')),
-          h('video', { className: 'vw-video', controls: true, preload: 'metadata', src: vwFileUrl(dir, 'out/draft.mp4') }),
+          h('div', { className: 'vw-card-head' }, h('h3', null, T('output.draft')), h('span', { className: 'vw-hint' }, vwFormatBytes(detail.draft.bytes))),
+          h('video', { className: 'vw-video', controls: true, preload: 'metadata', src: vwFileUrl(dir, 'out/draft.mp4', detail.draft.mtime) }),
         )
       : null,
     detail.contactMtime
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, T('artifacts.contact')),
+          h('div', { className: 'vw-card-head' }, h('h3', null, T('output.contact'))),
           h('img', {
             className: 'vw-image',
-            src: `${vwFileUrl(dir, 'contact.jpg')}&t=${detail.contactMtime}`,
-            alt: T('artifacts.contact'),
+            src: vwFileUrl(dir, 'contact.jpg', detail.contactMtime),
+            alt: T('output.contact'),
           }),
         )
       : null,
@@ -151,11 +257,11 @@ function ArtifactsTab({ detail }) {
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, T('artifacts.timeline')),
+          h('div', { className: 'vw-card-head' }, h('h3', null, T('output.timeline'))),
           h(
             'p',
             { className: 'vw-hint' },
-            T('artifacts.seconds', {
+            T('output.seconds', {
               seconds: timeline.seconds,
               fps: timeline.fps,
               width: timeline.width,
@@ -167,15 +273,14 @@ function ArtifactsTab({ detail }) {
             { className: 'vw-chips' },
             Object.entries(timeline.arrays || {}).map(([key, count]) => h(Badge, { key }, `${key} · ${count}`)),
           ),
-          detail.snapCount ? h('p', { className: 'vw-hint' }, T('artifacts.snapCount', { n: detail.snapCount })) : null,
+          detail.snapCount ? h('p', { className: 'vw-hint' }, T('output.snapCount', { n: detail.snapCount })) : null,
         )
       : null,
     review
       ? h(
           'section',
           { className: 'vw-card' },
-          h('h3', null, T('artifacts.review')),
-          h('p', { className: 'vw-hint' }, T('review.items', { total: review.total, failed: review.failed })),
+          h('div', { className: 'vw-card-head' }, h('h3', null, T('output.review')), h('span', { className: 'vw-hint' }, T('output.reviewSummary', { total: review.total, failed: review.failed }))),
           h(
             'ul',
             { className: 'vw-review' },
@@ -190,9 +295,9 @@ function ArtifactsTab({ detail }) {
                   h(
                     Badge,
                     { tone: item.ok === true ? 'ok' : item.ok === false ? 'error' : 'warn' },
-                    item.ok === true ? T('review.ok') : item.ok === false ? T('review.fail') : T('review.error'),
+                    item.ok === true ? T('output.reviewOk') : item.ok === false ? T('output.reviewFail') : T('output.reviewError'),
                   ),
-                  item.score !== null ? h('span', { className: 'vw-hint' }, T('review.score', { score: item.score })) : null,
+                  item.score !== null ? h('span', { className: 'vw-hint' }, T('output.score', { score: item.score })) : null,
                 ),
                 item.error ? h('p', { className: 'vw-alert' }, item.error) : null,
                 (item.issues || []).map((issue, key) =>
@@ -206,7 +311,7 @@ function ArtifactsTab({ detail }) {
     h(
       'section',
       { className: 'vw-card' },
-      h('h3', null, T('artifacts.files')),
+      h('div', { className: 'vw-card-head' }, h('h3', null, T('output.files'))),
       h(
         'ul',
         { className: 'vw-files' },
@@ -214,7 +319,7 @@ function ArtifactsTab({ detail }) {
           h(
             'li',
             { key: file.name },
-            h('span', null, file.name),
+            h('span', { className: 'vw-file-name' }, file.name),
             h('span', { className: 'vw-hint' }, `${vwFormatBytes(file.bytes)} · ${vwFormatTime(file.mtime)}`),
           ),
         ),
@@ -223,34 +328,46 @@ function ArtifactsTab({ detail }) {
   )
 }
 
-function ProjectDetail({ detail, tab, setTab, job, onRun, onCancel, onSave, onRefresh }) {
+function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCancel, onSave, onRefresh, onCopyLog, copied }) {
+  const projectJob = job && job.projectDir === detail.dir ? job : null
+  const unit = T(VW_UNIT_KEY[detail.mode] || 'unit.beats')
   return h(
     'div',
     { className: 'vw-detail' },
     h(
       'div',
-      { className: 'vw-detail-head' },
+      { className: 'vw-head' },
       h(
         'div',
-        { className: 'vw-detail-title' },
-        h('h2', null, detail.title || detail.name),
-        h(Badge, { tone: detail.mode }, T(VW_MODE_LABEL[detail.mode] || detail.mode)),
-        detail.count
-          ? h('span', { className: 'vw-hint' }, `${detail.count} ${T(VW_UNIT_LABEL[detail.mode] || '')}`)
-          : null,
-        detail.aspect ? h(Badge, null, detail.aspect) : null,
+        { className: 'vw-head-main' },
+        h('h2', { className: 'vw-title' }, detail.title || detail.name),
+        h(
+          'div',
+          { className: 'vw-chips' },
+          h(Badge, { tone: detail.mode }, T(VW_MODE_KEY[detail.mode] || detail.mode)),
+          detail.aspect ? h(Badge, null, detail.aspect) : null,
+          detail.count ? h(Badge, null, T('head.units', { n: detail.count, unit })) : null,
+        ),
+        h('div', { className: 'vw-path', title: detail.dir }, detail.dir),
       ),
       h(
         'div',
-        { className: 'vw-detail-sub' },
-        h('span', { className: 'vw-path', title: detail.dir }, detail.dir),
-        h(Btn, { size: 'sm', onClick: onRefresh }, T('action.refresh')),
+        { className: 'vw-head-actions' },
+        h(IconBtn, { icon: 'refresh', title: T('head.refresh'), onClick: onRefresh }),
       ),
     ),
+    !state?.engine?.ok
+      ? h(
+          'div',
+          { className: 'vw-banner' },
+          h(Icon, { name: 'spark', size: 16 }),
+          h('span', null, T('settings.noEngine')),
+        )
+      : null,
     h(
       'div',
       { className: 'vw-tabs', role: 'tablist' },
-      ['script', 'pipeline', 'artifacts'].map((id) =>
+      ['flow', 'script', 'output'].map((id) =>
         h(
           'button',
           {
@@ -261,18 +378,26 @@ function ProjectDetail({ detail, tab, setTab, job, onRun, onCancel, onSave, onRe
             className: 'vw-tab' + (tab === id ? ' is-active' : ''),
             onClick: () => setTab(id),
           },
-          T('tab.' + id),
+          T('tabs.' + id),
         ),
       ),
     ),
     h(
       'div',
-      { className: 'vw-detail-body' },
-      tab === 'script'
-        ? h(ScriptTab, { detail, onSave, onRun })
-        : tab === 'pipeline'
-          ? h(PipelineTab, { detail, job, onRun, onCancel })
-          : h(ArtifactsTab, { detail }),
+      { className: 'vw-body' },
+      tab === 'flow'
+        ? h(FlowTab, {
+            detail,
+            job: projectJob,
+            results,
+            onRun,
+            onCancel,
+            onCopyLog,
+            copied,
+          })
+        : tab === 'script'
+          ? h(ScriptTab, { detail, onSave })
+          : h(OutputTab, { detail }),
     ),
   )
 }
