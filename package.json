@@ -1,6 +1,6 @@
 {
   "name": "dsh-video-workbench",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "type": "module",
   "description": "视频工作台：掬月纸风界面 + video-make-master 四模式流水线（校验 / 配音编译 / 看帧 / 出片），实时日志与成片预览，输入框里的视频需求表单，以及随包的 Agent 技能。",
   "main": "index.js",

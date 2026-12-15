@@ -1,6 +1,6 @@
 // Host 侧 HTTP 接口：/video-workbench/api/*。
 // 每个请求先走 DSH connection 的 Host/Origin + 浏览器凭证检查；拿不到该服务一律拒绝。
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, statSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { homedir } from 'node:os'
@@ -9,9 +9,9 @@ import { isPreviewable, streamFile } from './files.js'
 import { Jobs } from './jobs.js'
 import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
-import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
+import { dshHome, fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.2.2'
+export const VERSION = '0.2.3'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -89,6 +89,12 @@ function authorize(ctx, req) {
   return connection.requestRejection({ headers: req.headers }) || undefined
 }
 
+/** 新工程的默认根目录：设置里的生成位置 → $DSH_HOME/video-projects（DSH 自己的视频目录，不碰代码工作区）。 */
+function defaultProjectsDir(state) {
+  const configured = typeof state.settings.projectsDir === 'string' ? state.settings.projectsDir.trim() : ''
+  return realpathDeep(configured || join(dshHome(), 'video-projects'))
+}
+
 /** 插件运行时状态：设置、任务、扫描缓存。 */
 export function createState(ctx, config = {}) {
   const settingsFile = join(workbenchHome(), 'settings.json')
@@ -137,9 +143,15 @@ export function createState(ctx, config = {}) {
       for (const dir of state.config.roots ?? []) {
         if (typeof dir === 'string' && dir.trim()) roots.add(realpathDeep(dir))
       }
-      if (typeof state.settings.projectsDir === 'string' && state.settings.projectsDir.trim()) {
-        roots.add(realpathDeep(state.settings.projectsDir))
+      const defaultDir = defaultProjectsDir(state)
+      if (!existsSync(defaultDir)) {
+        try {
+          mkdirSync(defaultDir, { recursive: true })
+        } catch {
+          /* 建不了就等用户自己建；扫描时会被过滤掉 */
+        }
       }
+      if (existsSync(defaultDir)) roots.add(defaultDir)
       let list = [...roots].filter((dir) => existsSync(dir))
       if (!list.length) {
         const cwd = realpathDeep(process.cwd())
@@ -148,12 +160,9 @@ export function createState(ctx, config = {}) {
       return list.slice(0, MAX_ROOTS)
     },
 
-    /** 新工程的默认生成位置：设置里的生成路径 → 第一个 DSH 工作区 → 启动目录。 */
+    /** 新工程的默认生成位置：设置里的生成路径 → $DSH_HOME/video-projects。 */
     defaultBase() {
-      const configured = typeof state.settings.projectsDir === 'string' ? state.settings.projectsDir.trim() : ''
-      if (configured) return realpathDeep(configured)
-      const list = state.roots()
-      return list[0] || realpathDeep(process.cwd())
+      return defaultProjectsDir(state)
     },
 
     async saveSettings(patch) {

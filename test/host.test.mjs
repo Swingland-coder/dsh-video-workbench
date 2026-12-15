@@ -123,9 +123,11 @@ test('state 列出引擎与工程', async () => {
     assert.equal(data.projects[0].count, 3)
     assert.ok(data.projects[0].final)
     assert.ok(data.commands.includes('check'))
-    // 默认生成位置：没配置 projectsDir 时用第一个已授权的目录（工作区）
-    assert.equal(data.defaultBase, root)
+    // 默认生成位置：没配置 projectsDir 时用 DSH 自己的 video-projects 目录
+    const expectedBase = realpathDeep(join(root, 'home', 'video-projects'))
+    assert.equal(data.defaultBase, expectedBase)
     assert.equal(data.settings.projectsDir, '')
+    assert.ok(data.roots.includes(expectedBase))
 
     // 在设置里指定生成位置后，它会成为默认生成位置，并变成授权根目录
     const target = join(root, 'generated')
