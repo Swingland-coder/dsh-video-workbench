@@ -124,6 +124,24 @@ const VW_DICT = {
     'settings.installDeps': '安装依赖',
     'settings.installLog': '安装日志',
     'flow.depsBanner': '引擎缺依赖（Remotion / React），先到设置里点「安装依赖」。',
+    'preflight.title': '环境检查',
+    'preflight.deps': 'Remotion 依赖',
+    'preflight.depsOk': '已就绪',
+    'preflight.depsMissing': '缺少 Remotion / React 依赖（必需，不能跳过）',
+    'preflight.visual': '视觉模型（可选）',
+    'preflight.visualOk': '已配置',
+    'preflight.visualMissing': '未配置，annotate / see 用不了',
+    'preflight.configure': '去配置',
+    'preflight.skip': '跳过视觉审查',
+    'preflight.skipped': '已跳过视觉审查',
+    'preflight.unskip': '恢复',
+    'settings.model': '视觉模型（可选）',
+    'settings.modelHint': '给 annotate / see 用的视觉模型；不配就跳过视觉审查。',
+    'settings.modelBase': '接口地址',
+    'settings.modelName': '模型',
+    'settings.modelKey': 'API Key',
+    'settings.modelKeyPh': '已配置（留空保持不变）',
+    'settings.modelClear': '清除密钥',
     'settings.install': '安装引擎',
     'settings.installHint': '还没找到引擎？可以从 GitHub 克隆一份并自动装好依赖。',
     'settings.installing': '安装引擎需要一点时间…',
@@ -291,6 +309,24 @@ const VW_DICT = {
     'settings.installDeps': 'Install dependencies',
     'settings.installLog': 'Install log',
     'flow.depsBanner': 'Engine dependencies (Remotion / React) are missing — install them in Settings.',
+    'preflight.title': 'Environment check',
+    'preflight.deps': 'Remotion dependencies',
+    'preflight.depsOk': 'Ready',
+    'preflight.depsMissing': 'Remotion / React dependencies missing (required, cannot be skipped)',
+    'preflight.visual': 'Vision model (optional)',
+    'preflight.visualOk': 'Configured',
+    'preflight.visualMissing': 'Not configured; annotate / see unavailable',
+    'preflight.configure': 'Configure',
+    'preflight.skip': 'Skip visual review',
+    'preflight.skipped': 'Visual review skipped',
+    'preflight.unskip': 'Enable',
+    'settings.model': 'Vision model (optional)',
+    'settings.modelHint': 'Vision model for annotate / see; leave empty to skip the visual review.',
+    'settings.modelBase': 'API base URL',
+    'settings.modelName': 'Model',
+    'settings.modelKey': 'API Key',
+    'settings.modelKeyPh': 'Configured (leave empty to keep)',
+    'settings.modelClear': 'Clear key',
     'settings.install': 'Install engine',
     'settings.installHint': 'No engine yet? Clone one from GitHub with dependencies installed.',
     'settings.installing': 'Installing the engine takes a while…',
@@ -932,10 +968,29 @@ function StepCard({ step, index, state, disabled, onClick }) {
   )
 }
 
-function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onGoScript, modelAvailable }) {
+function FlowTab({
+  detail,
+  state,
+  job,
+  results,
+  onRun,
+  onCancel,
+  onCopyLog,
+  copied,
+  onGoScript,
+  modelAvailable,
+  skipSee,
+  onSkipSee,
+  onInstallDeps,
+  onOpenSettings,
+}) {
   const steps = vwStepsFor(detail, modelAvailable)
   const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null, modelAvailable)
   const running = job?.status === 'running' && job.projectDir === detail.dir
+  const engine = state?.engine
+  const depsOk = engine?.deps !== false
+  const modelOk = engine?.model !== false
+  const installing = job?.cmd === 'engine' && job?.status === 'running'
   const nextIndex = states.findIndex((state) => state === 'ready')
   const logRef = useRef(null)
 
@@ -952,6 +1007,49 @@ function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onG
   return h(
     'div',
     { className: 'vw-flow' },
+    engine?.ok && (!depsOk || !modelOk)
+      ? h(
+          'div',
+          { className: 'vw-preflight' },
+          h('div', { className: 'vw-preflight-title' }, T('preflight.title')),
+          h(
+            'div',
+            { className: 'vw-preflight-row' },
+            h('span', { className: 'vw-preflight-name' }, T('preflight.deps')),
+            depsOk
+              ? h('span', { className: 'vw-ok' }, h(Icon, { name: 'check', size: 13 }), T('preflight.depsOk'))
+              : h('span', { className: 'vw-warn' }, T('preflight.depsMissing')),
+            !depsOk
+              ? h(
+                  Btn,
+                  { variant: 'primary', size: 'sm', onClick: onInstallDeps, disabled: installing || job?.status === 'running' },
+                  T('preflight.installDeps'),
+                )
+              : null,
+          ),
+          h(
+            'div',
+            { className: 'vw-preflight-row' },
+            h('span', { className: 'vw-preflight-name' }, T('preflight.visual')),
+            modelOk
+              ? h('span', { className: 'vw-ok' }, h(Icon, { name: 'check', size: 13 }), T('preflight.visualOk'))
+              : skipSee
+                ? h(
+                    'span',
+                    { className: 'vw-preflight-skipped' },
+                    T('preflight.skipped'),
+                    h(Btn, { size: 'sm', onClick: () => onSkipSee(false) }, T('preflight.unskip')),
+                  )
+                : h(
+                    'span',
+                    { className: 'vw-warn vw-preflight-actions' },
+                    T('preflight.visualMissing'),
+                    h(Btn, { size: 'sm', onClick: onOpenSettings }, T('preflight.configure')),
+                    h(Btn, { size: 'sm', onClick: () => onSkipSee(true) }, T('preflight.skip')),
+                  ),
+          ),
+        )
+      : null,
     detail.pending
       ? h(
           'div',
@@ -971,7 +1069,7 @@ function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onG
           step,
           index,
           state: states[index] || 'pending',
-          disabled: running,
+          disabled: running || !depsOk,
           onClick: () => runStep(index),
         }),
       ),
@@ -989,7 +1087,7 @@ function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onG
         : nextIndex >= 0
           ? h(
               'button',
-              { type: 'button', className: 'vw-next', onClick: () => runStep(nextIndex) },
+              { type: 'button', className: 'vw-next', onClick: () => runStep(nextIndex), disabled: !depsOk },
               h(Icon, { name: 'play', size: 13 }),
               h('span', null, T('flow.next', { label: T(steps[nextIndex].label) })),
             )
@@ -1174,7 +1272,24 @@ function OutputTab({ detail }) {
   )
 }
 
-function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCancel, onSave, onRefresh, onCopyLog, copied }) {
+function ProjectDetail({
+  detail,
+  state,
+  tab,
+  setTab,
+  job,
+  results,
+  onRun,
+  onCancel,
+  onSave,
+  onRefresh,
+  onCopyLog,
+  copied,
+  skipSee,
+  onSkipSee,
+  onInstallDeps,
+  onOpenSettings,
+}) {
   const projectJob = job && job.projectDir === detail.dir ? job : null
   const modelAvailable = state?.engine?.model !== false
   const unit = T(VW_UNIT_KEY[detail.mode] || 'unit.beats')
@@ -1250,6 +1365,11 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
             copied,
             onGoScript: () => setTab('script'),
             modelAvailable,
+            skipSee,
+            onSkipSee,
+            onInstallDeps,
+            onOpenSettings,
+            state,
           })
         : tab === 'script'
           ? h(ScriptTab, { detail, onSave })
@@ -1265,6 +1385,11 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
   const [engine, setEngine] = useState(state?.settings?.engine || '')
   const [projectsDir, setProjectsDir] = useState(state?.settings?.projectsDir || '')
   const [npmRegistry, setNpmRegistry] = useState(state?.settings?.npmRegistry || '')
+  const savedModel = state?.settings?.model || {}
+  const [modelBase, setModelBase] = useState(savedModel.baseURL || '')
+  const [modelName, setModelName] = useState(savedModel.visionModel || '')
+  const [modelKey, setModelKey] = useState('')
+  const [clearKey, setClearKey] = useState(false)
   const [roots, setRoots] = useState(state?.settings?.roots || [])
   const [rootInput, setRootInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -1286,7 +1411,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
     setBusy(true)
     setMessage('')
     try {
-      await onSave({ engine, roots, projectsDir, npmRegistry })
+      await onSave({ engine, roots, projectsDir, npmRegistry, model: { baseURL: modelBase, visionModel: modelName, apiKey: modelKey, clearKey } })
       setMessage(T('settings.saved'))
     } catch (err) {
       setMessage(err.message)
@@ -1331,6 +1456,25 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
       { label: T('settings.npmRegistry'), hint: T('settings.npmRegistryHint') },
       h(Input, { value: npmRegistry, onChange: setNpmRegistry, placeholder: T('settings.npmRegistryPh') }),
     ),
+    h(
+      Field,
+      { label: T('settings.model'), hint: T('settings.modelHint') },
+      h(Input, { value: modelBase, onChange: setModelBase, placeholder: 'https://api.openai.com/v1' }),
+    ),
+    h('div', { className: 'vw-row vw-row-2' },
+      h('span', { className: 'vw-field-label' }, T('settings.modelName')),
+      h(Input, { value: modelName, onChange: setModelName, placeholder: 'gpt-4o-mini' }),
+    ),
+    h('div', { className: 'vw-row vw-row-2' },
+      h('span', { className: 'vw-field-label' }, T('settings.modelKey')),
+      h(Input, { value: modelKey, onChange: setModelKey, placeholder: savedModel.hasKey ? T('settings.modelKeyPh') : 'sk-…', type: 'password' }),
+    ),
+    savedModel.hasKey
+      ? h('label', { className: 'vw-check' },
+          h('input', { type: 'checkbox', checked: clearKey, onChange: (event) => setClearKey(event.target.checked) }),
+          h('span', null, T('settings.modelClear')),
+        )
+      : null,
     h(
       Field,
       { label: T('settings.roots'), hint: T('settings.rootsHint') },
@@ -1499,6 +1643,7 @@ let vwLocaleSvc = null
 
 const VW_STORE_SELECTED = 'vw:selectedDir'
 const VW_STORE_TAB = 'vw:tab'
+const VW_STORE_SKIP_SEE = 'vw:skipSee'
 
 function vwLocalGet(key, fallback) {
   try {
@@ -1546,6 +1691,7 @@ function Workbench() {
   const [detail, setDetail] = useState(null)
   const [detailError, setDetailError] = useState('')
   const [tab, setTab] = useState(() => vwLocalGet(VW_STORE_TAB, 'flow'))
+  const [skipSee, setSkipSee] = useState(() => vwLocalGet(VW_STORE_SKIP_SEE, '0') === '1')
   const [job, setJob] = useState(null)
   const [panel, setPanel] = useState(null)
   const [toast, setToast] = useState('')
@@ -1597,6 +1743,10 @@ function Workbench() {
   useEffect(() => {
     vwLocalSet(VW_STORE_TAB, tab)
   }, [tab])
+
+  useEffect(() => {
+    vwLocalSet(VW_STORE_SKIP_SEE, skipSee ? '1' : '0')
+  }, [skipSee])
 
   const jobId = job?.id || ''
   const running = job?.status === 'running'
@@ -1771,6 +1921,10 @@ function Workbench() {
             },
             onCopyLog: copyLog,
             copied,
+            skipSee,
+            onSkipSee: setSkipSee,
+            onInstallDeps: installDeps,
+            onOpenSettings: () => setPanel('settings'),
           })
         : detailError
           ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))
@@ -2125,6 +2279,25 @@ body[data-ds-dark-theme] .vw-root {
   font-size: 12px;
 }
 .vw-pending-text { flex: 1; min-width: 0; }
+.vw-preflight {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--vw-line);
+  border-radius: 10px;
+  background: var(--vw-surface);
+}
+.vw-preflight-title { font-size: 11px; font-weight: 600; color: var(--vw-muted); letter-spacing: 0.4px; }
+.vw-preflight-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.vw-preflight-name { min-width: 112px; color: var(--vw-muted); }
+.vw-preflight-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vw-preflight-skipped { display: inline-flex; align-items: center; gap: 6px; color: var(--vw-muted); }
+.vw-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--vw-green); font-size: 12px; }
+.vw-warn { color: var(--vw-amber); }
+.vw-row-2 { margin-bottom: 8px; gap: 6px; }
+.vw-row-2 .vw-field-label { width: 64px; flex: none; font-size: 12px; font-weight: 600; }
+.vw-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--vw-muted); }
 .vw-banner {
   margin: 0 26px 8px;
   display: flex;

@@ -4,6 +4,11 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
   const [engine, setEngine] = useState(state?.settings?.engine || '')
   const [projectsDir, setProjectsDir] = useState(state?.settings?.projectsDir || '')
   const [npmRegistry, setNpmRegistry] = useState(state?.settings?.npmRegistry || '')
+  const savedModel = state?.settings?.model || {}
+  const [modelBase, setModelBase] = useState(savedModel.baseURL || '')
+  const [modelName, setModelName] = useState(savedModel.visionModel || '')
+  const [modelKey, setModelKey] = useState('')
+  const [clearKey, setClearKey] = useState(false)
   const [roots, setRoots] = useState(state?.settings?.roots || [])
   const [rootInput, setRootInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -25,7 +30,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
     setBusy(true)
     setMessage('')
     try {
-      await onSave({ engine, roots, projectsDir, npmRegistry })
+      await onSave({ engine, roots, projectsDir, npmRegistry, model: { baseURL: modelBase, visionModel: modelName, apiKey: modelKey, clearKey } })
       setMessage(T('settings.saved'))
     } catch (err) {
       setMessage(err.message)
@@ -70,6 +75,25 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
       { label: T('settings.npmRegistry'), hint: T('settings.npmRegistryHint') },
       h(Input, { value: npmRegistry, onChange: setNpmRegistry, placeholder: T('settings.npmRegistryPh') }),
     ),
+    h(
+      Field,
+      { label: T('settings.model'), hint: T('settings.modelHint') },
+      h(Input, { value: modelBase, onChange: setModelBase, placeholder: 'https://api.openai.com/v1' }),
+    ),
+    h('div', { className: 'vw-row vw-row-2' },
+      h('span', { className: 'vw-field-label' }, T('settings.modelName')),
+      h(Input, { value: modelName, onChange: setModelName, placeholder: 'gpt-4o-mini' }),
+    ),
+    h('div', { className: 'vw-row vw-row-2' },
+      h('span', { className: 'vw-field-label' }, T('settings.modelKey')),
+      h(Input, { value: modelKey, onChange: setModelKey, placeholder: savedModel.hasKey ? T('settings.modelKeyPh') : 'sk-…', type: 'password' }),
+    ),
+    savedModel.hasKey
+      ? h('label', { className: 'vw-check' },
+          h('input', { type: 'checkbox', checked: clearKey, onChange: (event) => setClearKey(event.target.checked) }),
+          h('span', null, T('settings.modelClear')),
+        )
+      : null,
     h(
       Field,
       { label: T('settings.roots'), hint: T('settings.rootsHint') },

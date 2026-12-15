@@ -4,6 +4,7 @@ let vwLocaleSvc = null
 
 const VW_STORE_SELECTED = 'vw:selectedDir'
 const VW_STORE_TAB = 'vw:tab'
+const VW_STORE_SKIP_SEE = 'vw:skipSee'
 
 function vwLocalGet(key, fallback) {
   try {
@@ -51,6 +52,7 @@ function Workbench() {
   const [detail, setDetail] = useState(null)
   const [detailError, setDetailError] = useState('')
   const [tab, setTab] = useState(() => vwLocalGet(VW_STORE_TAB, 'flow'))
+  const [skipSee, setSkipSee] = useState(() => vwLocalGet(VW_STORE_SKIP_SEE, '0') === '1')
   const [job, setJob] = useState(null)
   const [panel, setPanel] = useState(null)
   const [toast, setToast] = useState('')
@@ -102,6 +104,10 @@ function Workbench() {
   useEffect(() => {
     vwLocalSet(VW_STORE_TAB, tab)
   }, [tab])
+
+  useEffect(() => {
+    vwLocalSet(VW_STORE_SKIP_SEE, skipSee ? '1' : '0')
+  }, [skipSee])
 
   const jobId = job?.id || ''
   const running = job?.status === 'running'
@@ -276,6 +282,10 @@ function Workbench() {
             },
             onCopyLog: copyLog,
             copied,
+            skipSee,
+            onSkipSee: setSkipSee,
+            onInstallDeps: installDeps,
+            onOpenSettings: () => setPanel('settings'),
           })
         : detailError
           ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))

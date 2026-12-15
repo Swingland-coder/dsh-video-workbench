@@ -228,3 +228,36 @@ run('待写台本的工程提示去写台本', async () => {
   assert.match(html, /还没有台本|no script yet/i)
   assert.match(html, /去写台本|Write the script/i)
 })
+
+run('流程页启动前做环境检查：缺依赖/缺视觉模型给出处理方式', async () => {
+  const mod = await buildModule(react.React)
+  const { ctx } = fakeCtx()
+  mod.apply(ctx)
+  const { React, Server } = react
+  const h = React.createElement
+  const noDeps = {
+    ...state,
+    engine: { ...state.engine, deps: false, model: false },
+  }
+  const html = Server.renderToStaticMarkup(h(mod.components.ProjectDetail, {
+    detail,
+    state: noDeps,
+    tab: 'flow',
+    setTab() {},
+    job: null,
+    results: {},
+    onRun() {},
+    onCancel() {},
+    onSave() {},
+    onRefresh() {},
+    onCopyLog() {},
+    copied: false,
+    skipSee: false,
+    onSkipSee() {},
+    onInstallDeps() {},
+    onOpenSettings() {},
+  }))
+  assert.match(html, /Remotion/)
+  assert.match(html, /视觉模型/)
+  assert.match(html, /跳过视觉审查|Skip visual review|跳过/)
+})

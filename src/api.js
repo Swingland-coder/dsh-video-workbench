@@ -11,7 +11,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.2.8'
+export const VERSION = '0.2.9'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -280,6 +280,11 @@ async function stateRoute(state, res) {
       roots: state.settings.roots || [],
       projectsDir: state.settings.projectsDir || '',
       npmRegistry: state.settings.npmRegistry || '',
+      model: {
+        baseURL: (isObject(state.settings.model) && state.settings.model.baseURL) || '',
+        visionModel: (isObject(state.settings.model) && state.settings.model.visionModel) || '',
+        hasKey: Boolean(isObject(state.settings.model) && state.settings.model.apiKey),
+      },
     },
     defaultBase: state.defaultBase(),
     projects: result.projects,
@@ -306,6 +311,15 @@ async function settingsRoute(state, req, res) {
   }
   if (typeof body.npmRegistry === 'string') {
     patch.npmRegistry = body.npmRegistry.trim()
+  }
+  if (isObject(body.model)) {
+    const current = isObject(state.settings.model) ? state.settings.model : {}
+    const next = { ...current }
+    if (typeof body.model.baseURL === 'string') next.baseURL = body.model.baseURL.trim()
+    if (typeof body.model.visionModel === 'string') next.visionModel = body.model.visionModel.trim()
+    if (typeof body.model.apiKey === 'string' && body.model.apiKey.trim()) next.apiKey = body.model.apiKey.trim()
+    else if (body.model.clearKey === true) next.apiKey = ''
+    patch.model = next
   }
   if (typeof body.projectsDir === 'string') {
     const value = body.projectsDir.trim()
@@ -372,7 +386,7 @@ async function runRoute(state, req, res) {
       args: [engineEntry(engine.dir), plan.cmd, ...plan.args],
       cwd: plan.dir,
       label: `vw ${plan.cmd} ${plan.args.join(' ')}`,
-      env: childEnv(engine.dir),
+      env: childEnv(engine.dir, process.env, state.settings.model),
     },
   ]
   // 新建工程：确保目标目录的父级存在（目标本身由 vw init 创建）

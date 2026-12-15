@@ -60,7 +60,7 @@ export function resolveEngine({ config, settings, env = process.env, workspaceCa
       dir,
       version: typeof manifest.version === 'string' ? manifest.version : null,
       deps: engineDepsInstalled(dir),
-      model: modelKeyAvailable(dir, env),
+      model: modelKeyAvailable(dir, env, settings),
       tried,
       managed,
     }
@@ -69,8 +69,9 @@ export function resolveEngine({ config, settings, env = process.env, workspaceCa
 }
 
 /** 引擎有没有可用的模型密钥（决定 annotate / see / footage / screens 能不能跑）。 */
-export function modelKeyAvailable(engineDir, env = process.env) {
+export function modelKeyAvailable(engineDir, env = process.env, settings = null) {
   if (typeof env.VW_API_KEY === 'string' && env.VW_API_KEY) return true
+  if (settings && typeof settings.model?.apiKey === 'string' && settings.model.apiKey) return true
   try {
     const config = readJsonSafe(join(engineDir, 'config.json'), {})
     const local = readJsonSafe(join(engineDir, 'config.local.json'), {})
@@ -92,7 +93,7 @@ export function engineEntry(dir) {
  * 引擎真正需要的几项：PATH / HOME 之类的基础项、VW_* 覆盖项，以及引擎配置里
  * 指定的密钥环境变量名。
  */
-export function childEnv(engineDir, env = process.env) {
+export function childEnv(engineDir, env = process.env, model = null) {
   const out = {}
   const base = [
     'PATH',
@@ -118,6 +119,12 @@ export function childEnv(engineDir, env = process.env) {
     const local = readJsonSafe(join(engineDir, 'config.local.json'), {})
     const keyEnv = local?.llm?.apiKeyEnv || config?.llm?.apiKeyEnv
     if (typeof keyEnv === 'string' && keyEnv && typeof env[keyEnv] === 'string') out[keyEnv] = env[keyEnv]
+  }
+  // 插件设置里填的视觉模型配置（界面里「去配置」写入的）
+  if (model && typeof model === 'object') {
+    if (typeof model.apiKey === 'string' && model.apiKey) out.VW_API_KEY = model.apiKey
+    if (typeof model.baseURL === 'string' && model.baseURL) out.VW_BASE_URL = model.baseURL
+    if (typeof model.visionModel === 'string' && model.visionModel) out.VW_MODEL_VISION = model.visionModel
   }
   return out
 }

@@ -100,10 +100,29 @@ function StepCard({ step, index, state, disabled, onClick }) {
   )
 }
 
-function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onGoScript, modelAvailable }) {
+function FlowTab({
+  detail,
+  state,
+  job,
+  results,
+  onRun,
+  onCancel,
+  onCopyLog,
+  copied,
+  onGoScript,
+  modelAvailable,
+  skipSee,
+  onSkipSee,
+  onInstallDeps,
+  onOpenSettings,
+}) {
   const steps = vwStepsFor(detail, modelAvailable)
   const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null, modelAvailable)
   const running = job?.status === 'running' && job.projectDir === detail.dir
+  const engine = state?.engine
+  const depsOk = engine?.deps !== false
+  const modelOk = engine?.model !== false
+  const installing = job?.cmd === 'engine' && job?.status === 'running'
   const nextIndex = states.findIndex((state) => state === 'ready')
   const logRef = useRef(null)
 
@@ -120,6 +139,49 @@ function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onG
   return h(
     'div',
     { className: 'vw-flow' },
+    engine?.ok && (!depsOk || !modelOk)
+      ? h(
+          'div',
+          { className: 'vw-preflight' },
+          h('div', { className: 'vw-preflight-title' }, T('preflight.title')),
+          h(
+            'div',
+            { className: 'vw-preflight-row' },
+            h('span', { className: 'vw-preflight-name' }, T('preflight.deps')),
+            depsOk
+              ? h('span', { className: 'vw-ok' }, h(Icon, { name: 'check', size: 13 }), T('preflight.depsOk'))
+              : h('span', { className: 'vw-warn' }, T('preflight.depsMissing')),
+            !depsOk
+              ? h(
+                  Btn,
+                  { variant: 'primary', size: 'sm', onClick: onInstallDeps, disabled: installing || job?.status === 'running' },
+                  T('preflight.installDeps'),
+                )
+              : null,
+          ),
+          h(
+            'div',
+            { className: 'vw-preflight-row' },
+            h('span', { className: 'vw-preflight-name' }, T('preflight.visual')),
+            modelOk
+              ? h('span', { className: 'vw-ok' }, h(Icon, { name: 'check', size: 13 }), T('preflight.visualOk'))
+              : skipSee
+                ? h(
+                    'span',
+                    { className: 'vw-preflight-skipped' },
+                    T('preflight.skipped'),
+                    h(Btn, { size: 'sm', onClick: () => onSkipSee(false) }, T('preflight.unskip')),
+                  )
+                : h(
+                    'span',
+                    { className: 'vw-warn vw-preflight-actions' },
+                    T('preflight.visualMissing'),
+                    h(Btn, { size: 'sm', onClick: onOpenSettings }, T('preflight.configure')),
+                    h(Btn, { size: 'sm', onClick: () => onSkipSee(true) }, T('preflight.skip')),
+                  ),
+          ),
+        )
+      : null,
     detail.pending
       ? h(
           'div',
@@ -139,7 +201,7 @@ function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onG
           step,
           index,
           state: states[index] || 'pending',
-          disabled: running,
+          disabled: running || !depsOk,
           onClick: () => runStep(index),
         }),
       ),
@@ -157,7 +219,7 @@ function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onG
         : nextIndex >= 0
           ? h(
               'button',
-              { type: 'button', className: 'vw-next', onClick: () => runStep(nextIndex) },
+              { type: 'button', className: 'vw-next', onClick: () => runStep(nextIndex), disabled: !depsOk },
               h(Icon, { name: 'play', size: 13 }),
               h('span', null, T('flow.next', { label: T(steps[nextIndex].label) })),
             )
@@ -342,7 +404,24 @@ function OutputTab({ detail }) {
   )
 }
 
-function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCancel, onSave, onRefresh, onCopyLog, copied }) {
+function ProjectDetail({
+  detail,
+  state,
+  tab,
+  setTab,
+  job,
+  results,
+  onRun,
+  onCancel,
+  onSave,
+  onRefresh,
+  onCopyLog,
+  copied,
+  skipSee,
+  onSkipSee,
+  onInstallDeps,
+  onOpenSettings,
+}) {
   const projectJob = job && job.projectDir === detail.dir ? job : null
   const modelAvailable = state?.engine?.model !== false
   const unit = T(VW_UNIT_KEY[detail.mode] || 'unit.beats')
@@ -418,6 +497,11 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
             copied,
             onGoScript: () => setTab('script'),
             modelAvailable,
+            skipSee,
+            onSkipSee,
+            onInstallDeps,
+            onOpenSettings,
+            state,
           })
         : tab === 'script'
           ? h(ScriptTab, { detail, onSave })

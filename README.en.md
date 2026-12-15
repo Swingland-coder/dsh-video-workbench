@@ -39,11 +39,11 @@ Requires DSH `>=0.2.1-rc.2 <0.3.0` and Node ≥ 20.
 ## What the workbench does
 
 - **Project list** — contact-sheet thumbnail, mode, unit count (beats / points / scenes); a green check when a final video exists, a red mark when the script does not parse. Selection and the active tab are remembered.
-- **Step strip** — each step's state is derived from artifacts (timeline / contact sheet / review / final); failed and running steps are coloured separately, and *Next* finds the first unfinished step.
+- **Step strip** — each step's state is derived from artifacts (timeline / contact sheet / review / final); failed and running steps are coloured separately, and *Next* finds the first unfinished step. Before you start, an **environment check** appears on top: missing Remotion dependencies must be installed (cannot be skipped); a missing vision model can be configured or the visual review skipped (the check then shows it as skipped and the step disappears).
 - **Log** — live, copyable, cancellable (the whole process group, including ffmpeg / Remotion children, goes away); one job per project at a time.
 - **Script** — edit the marker file and save; invalid JSON is reported before saving.
 - **Output** — video preview over HTTP Range, cache-busted contact sheet, timeline summary, per-beat review issues.
-- **Settings** — engine status, engine directory, **projects location** (where new projects go by default), scan roots, environment check, one-click engine install and a **install engine dependencies** action (when an existing engine directory has no `node_modules`), plus an optional npm registry.
+- **Settings** — engine status, engine directory, **projects location** (where new projects go by default), scan roots, environment check, one-click engine install and an **install engine dependencies** action (when an existing engine directory has no `node_modules`), an optional npm registry, and an optional **vision model** (base URL / model / API key, used by annotate / see).
 - **New project** — just give a source file (PDF / Markdown / text, from any directory including `~/Downloads/...`); the project directory is auto-filled as `<projects location>/<project name>` and can be edited; the default projects location is the plugin's own folder `$DSH_HOME/video-workbench/视频制作大师` (never your code repo, unless you change it in Settings), configurable in Settings. A freshly initialised project shows up in the left rail right away as "needs script".
 
 ## Agent skill
