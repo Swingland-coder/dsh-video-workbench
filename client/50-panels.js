@@ -144,13 +144,14 @@ function vwTimestamp() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
 }
 
-function NewProjectPanel({ base, onCreate, onClose }) {
+function NewProjectPanel({ base, onCreate, onClose, job }) {
   const [source, setSource] = useState('')
   const [name, setName] = useState('')
   const [dir, setDir] = useState('')
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const creating = job?.cmd === 'init' && job.status === 'running'
   const safeBase = String(base || '').replace(/\/+$/, '')
   const autoName = vwSlug(name) || vwSlug(source) || `video-${vwTimestamp()}`
   const target = touched && dir.trim() ? dir.trim() : `${safeBase}/${autoName}`
@@ -199,7 +200,7 @@ function NewProjectPanel({ base, onCreate, onClose }) {
     h(
       'div',
       { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: create, disabled: busy }, T('new.create')),
+      h(Btn, { variant: 'primary', onClick: create, disabled: busy || creating }, creating ? T('new.creating') : T('new.create')),
       h(Btn, { onClick: onClose }, T('new.cancel')),
       message ? h('span', { className: 'vw-alert' }, message) : null,
     ),

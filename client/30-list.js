@@ -30,7 +30,11 @@ function ProjectRow({ project, active, onSelect }) {
         { className: 'vw-proj-meta' },
         h('span', { className: 'vw-proj-mode' }, T(VW_MODE_KEY[project.mode] || project.mode)),
         h('span', { className: 'vw-proj-sep' }, '·'),
-        h('span', null, T('head.units', { n: project.count, unit })),
+        h(
+          'span',
+          null,
+          project.pending ? T('rail.pending') : T('head.units', { n: project.count, unit }),
+        ),
         project.final ? h('span', { className: 'vw-proj-final', title: T('output.final') }, h(Icon, { name: 'check', size: 11 })) : null,
         project.scriptError ? h('span', { className: 'vw-proj-err', title: project.scriptError }, '!') : null,
       ),

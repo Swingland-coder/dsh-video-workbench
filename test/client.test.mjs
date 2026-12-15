@@ -203,3 +203,28 @@ run('各组件可以渲染', async () => {
   assert.match(create, /\/ws\//)
 
 })
+
+run('待写台本的工程提示去写台本', async () => {
+  const mod = await buildModule(react.React)
+  const { ctx } = fakeCtx()
+  mod.apply(ctx)
+  const { React, Server } = react
+  const h = React.createElement
+  const pending = { ...detail, pending: true, scriptText: '', timeline: null, review: null, count: 0, contactMtime: null, final: null, draft: null }
+  const html = Server.renderToStaticMarkup(h(mod.components.ProjectDetail, {
+    detail: pending,
+    state,
+    tab: 'flow',
+    setTab() {},
+    job: null,
+    results: {},
+    onRun() {},
+    onCancel() {},
+    onSave() {},
+    onRefresh() {},
+    onCopyLog() {},
+    copied: false,
+  }))
+  assert.match(html, /还没有台本|no script yet/i)
+  assert.match(html, /去写台本|Write the script/i)
+})

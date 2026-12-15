@@ -73,17 +73,36 @@ async function summarize(dir, name) {
     const info = await statOrNull(join(dir, marker.file))
     if (info) found.push({ ...marker, ...info })
   }
-  if (!found.length) return null
-  const primary = found[0]
+  // 刚 vw init 的工程只有 source.txt / assets.json，还没有台本；
+  // 也要列出来，否则「新建工程」后列表里看不到它。
+  let pending = false
+  let pendingInfo = null
+  if (!found.length) {
+    for (const file of ['source.txt', 'assets.json', 'source.pdf', 'source.md']) {
+      const info = await statOrNull(join(dir, file))
+      if (info) {
+        pendingInfo = { file, ...info }
+        break
+      }
+    }
+    if (!pendingInfo) return null
+    pending = true
+  }
+
+  const primary = pending
+    ? { file: 'script.json', mode: 'explainer', mtime: pendingInfo.mtime }
+    : found[0]
   let script = null
   let scriptError = null
-  if (primary.bytes > MAX_READ_BYTES) {
-    scriptError = '文件过大，未解析'
-  } else {
-    try {
-      script = JSON.parse(await readFile(join(dir, primary.file), 'utf8'))
-    } catch (err) {
-      scriptError = err.message
+  if (!pending) {
+    if (primary.bytes > MAX_READ_BYTES) {
+      scriptError = '文件过大，未解析'
+    } else {
+      try {
+        script = JSON.parse(await readFile(join(dir, primary.file), 'utf8'))
+      } catch (err) {
+        scriptError = err.message
+      }
     }
   }
   const [timeline, final, draft, contact, review] = await Promise.all([
@@ -98,11 +117,12 @@ async function summarize(dir, name) {
     name,
     mode: primary.mode,
     scriptFile: primary.file,
+    pending,
     title: typeof script?.title === 'string' ? script.title : '',
     aspect: typeof script?.aspect === 'string' ? script.aspect : null,
-    count: countUnits(primary.mode, script),
+    count: pending ? 0 : countUnits(primary.mode, script),
     scriptError,
-    mtime: Math.max(...found.map((item) => item.mtime)),
+    mtime: pending ? primary.mtime : Math.max(...found.map((item) => item.mtime)),
     timelineMtime: timeline ? timeline.mtime : null,
     final,
     draft,
@@ -140,7 +160,8 @@ export async function scanProjects(roots) {
       continue
     }
     const files = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name))
-    if (MARKERS.some((marker) => files.has(marker.file))) {
+    const initialized = files.has('source.txt') || files.has('assets.json')
+    if (MARKERS.some((marker) => files.has(marker.file)) || initialized) {
       try {
         const project = await summarize(dir, basename(dir))
         if (project) projects.push(project)

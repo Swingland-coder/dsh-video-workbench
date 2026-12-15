@@ -2,6 +2,7 @@
 // node --test test/*.test.mjs
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Writable } from 'node:stream'
@@ -274,4 +275,57 @@ test('skill 返回渲染过引擎路径的正文', async () => {
   assert.equal(data.name, 'video-make-master')
   assert.ok(data.description.length > 20)
   assert.match(data.content, new RegExp(engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+})
+
+test('刚初始化的工程（只有 source.txt / assets.json）也会出现在列表', async () => {
+  const { root, engine } = await fixture()
+  const fresh = join(root, 'fresh-project')
+  await mkdir(fresh, { recursive: true })
+  await writeFile(join(fresh, 'source.txt'), '正文')
+  await writeFile(join(fresh, 'assets.json'), '[]')
+
+  const state = createState(fakeCtx(), { engine, roots: [root] })
+  const data = (await call(fakeCtx(), state, 'GET', api('state'))).json()
+  const found = data.projects.find((project) => project.dir === fresh)
+  assert.ok(found, '待写台本的工程也要列出来')
+  assert.equal(found.pending, true)
+  assert.equal(found.scriptFile, 'script.json')
+  assert.equal(found.count, 0)
+
+  const detail = (await call(fakeCtx(), state, 'GET', api(`project?dir=${encodeURIComponent(fresh)}`))).json()
+  assert.equal(detail.pending, true)
+  assert.equal(detail.scriptText, '')
+})
+
+test('init 的源文件允许在工作区外，但必须存在；不存在时不建目录', async () => {
+  const { root, engine } = await fixture()
+  const state = createState(fakeCtx(), { engine, roots: [root] })
+  const ctx = fakeCtx()
+
+  // 工作区之外的源文件：放在另一个临时目录
+  const outside = realpathDeep(await mkdtemp(join(tmpdir(), 'vw-source-')))
+  const source = join(outside, 'article.md')
+  await writeFile(source, '# hello')
+
+  const target = join(root, 'new-proj')
+  const started = await call(ctx, state, 'POST', api('run'), { cmd: 'init', dir: root, args: [source, target] })
+  assert.equal(started.statusCode, 200)
+  let job = started.json().job
+  for (let attempt = 0; attempt < 80 && job.status === 'running'; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    job = (await call(ctx, state, 'GET', api(`job?id=${job.id}`))).json().job
+  }
+  assert.equal(job.status, 'done')
+  assert.equal(job.cmd, 'init')
+
+  // 源文件不存在：直接 400，不创建目录
+  const missingTarget = join(root, 'missing-proj')
+  const missing = await call(ctx, state, 'POST', api('run'), {
+    cmd: 'init',
+    dir: root,
+    args: [join(outside, 'nope.pdf'), missingTarget],
+  })
+  assert.equal(missing.statusCode, 400)
+  assert.match(missing.json().error, /源文件不存在/)
+  assert.equal(existsSync(missingTarget), false, '失败时不应该留下空目录')
 })

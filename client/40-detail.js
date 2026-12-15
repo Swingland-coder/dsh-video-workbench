@@ -39,7 +39,11 @@ function ScriptTab({ detail, onSave }) {
         ? h('span', { className: 'vw-alert' }, problem)
         : dirty
           ? h('span', { className: 'vw-dirty' }, T('script.dirty'))
-          : h('span', { className: 'vw-hint' }, T('script.hint')),
+          : h(
+              'span',
+              { className: detail.pending ? 'vw-dirty' : 'vw-hint' },
+              detail.pending ? T('script.pending') : T('script.hint'),
+            ),
       h(
         Btn,
         { variant: 'primary', onClick: save, disabled: !dirty || !!problem || saving, size: 'sm' },
@@ -50,6 +54,7 @@ function ScriptTab({ detail, onSave }) {
       className: 'vw-editor',
       value: text,
       spellCheck: false,
+      placeholder: detail.pending ? T('script.pending') : '',
       onChange: (event) => setText(event.target.value),
     }),
   )
@@ -95,7 +100,7 @@ function StepCard({ step, index, state, disabled, onClick }) {
   )
 }
 
-function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied }) {
+function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onGoScript }) {
   const steps = VW_STEPS[detail.mode] || []
   const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null)
   const running = job?.status === 'running' && job.projectDir === detail.dir
@@ -115,6 +120,15 @@ function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied }) {
   return h(
     'div',
     { className: 'vw-flow' },
+    detail.pending
+      ? h(
+          'div',
+          { className: 'vw-pending' },
+          h(Icon, { name: 'spark', size: 16 }),
+          h('span', { className: 'vw-pending-text' }, T('flow.pending')),
+          h(Btn, { variant: 'primary', size: 'sm', onClick: onGoScript }, T('flow.goScript')),
+        )
+      : null,
     h('p', { className: 'vw-flow-hint' }, T('flow.hint')),
     h(
       'div',
@@ -394,6 +408,7 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
             onCancel,
             onCopyLog,
             copied,
+            onGoScript: () => setTab('script'),
           })
         : tab === 'script'
           ? h(ScriptTab, { detail, onSave })

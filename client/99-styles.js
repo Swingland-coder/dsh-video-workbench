@@ -270,6 +270,18 @@ body[data-ds-dark-theme] .vw-root {
 .vw-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .vw-path { margin-top: 6px; font-family: var(--vw-mono); font-size: 11px; color: var(--vw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vw-head-actions { flex: none; padding-top: 2px; }
+.vw-pending {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--vw-blue) 30%, transparent);
+  border-radius: 8px;
+  background: var(--vw-tint);
+  color: var(--vw-ink);
+  font-size: 12px;
+}
+.vw-pending-text { flex: 1; min-width: 0; }
 .vw-banner {
   margin: 0 26px 8px;
   display: flex;

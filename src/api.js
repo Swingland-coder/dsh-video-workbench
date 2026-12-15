@@ -1,8 +1,9 @@
 // Host 侧 HTTP 接口：/video-workbench/api/*。
 // 每个请求先走 DSH connection 的 Host/Origin + 浏览器凭证检查；拿不到该服务一律拒绝。
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
+import { homedir } from 'node:os'
 import { ENGINE_REPO, childEnv, engineEntry, installTooling, isEngineDir, resolveEngine } from './engine.js'
 import { isPreviewable, streamFile } from './files.js'
 import { Jobs } from './jobs.js'
@@ -10,7 +11,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.2.1'
+export const VERSION = '0.2.2'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -221,7 +222,27 @@ function buildCommand(body, roots) {
   if (positional.length < spec.positional || positional.length > max) {
     throw fail(400, `命令 ${cmd} 需要 ${spec.positional} 个路径参数`)
   }
-  const paths = positional.map((value) => resolveInsideRoots(roots, resolve(dir, value)))
+  const paths = []
+  for (let index = 0; index < positional.length; index += 1) {
+    const value = positional[index]
+    // init 的源文件允许在工作区之外（这是用户在新建工程弹层里自己选的），
+    // 只要求它是真实存在的一个文件；工程目录本身仍在授权目录内。
+    if (cmd === 'init' && index === 0) {
+      const expanded = value === '~' || value.startsWith('~/') ? join(homedir(), value.slice(1)) : value
+      const source = realpathDeep(resolve(dir, expanded))
+      if (!existsSync(source)) throw fail(400, `源文件不存在：${source}`)
+      let info
+      try {
+        info = statSync(source)
+      } catch {
+        throw fail(400, `源文件无法访问：${source}`)
+      }
+      if (!info.isFile()) throw fail(400, `源文件不是文件：${source}`)
+      paths.push(source)
+    } else {
+      paths.push(resolveInsideRoots(roots, resolve(dir, value)))
+    }
+  }
   if (cmd === 'init' && !existsSync(dirname(paths[1]))) throw fail(400, '目标工程目录的上一级不存在')
   return { cmd, dir, args: [...paths, ...flags], paths }
 }

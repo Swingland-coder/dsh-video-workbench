@@ -13,6 +13,15 @@ function vwLocalGet(key, fallback) {
   }
 }
 
+/** 日志里最后一条有意义的行（给失败提示用）。 */
+function vwLastLogLine(log) {
+  const lines = String(log || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('at ') && !line.startsWith('^'))
+  return lines[lines.length - 1] || ''
+}
+
 function vwLocalSet(key, value) {
   try {
     globalThis.localStorage?.setItem(key, value)
@@ -107,8 +116,13 @@ function Workbench() {
         if (stopped) return
         setJob(data.job)
         if (data.job.status !== 'running') {
-          if (data.job.cmd === 'init' && data.job.status === 'done' && data.job.projectDir) {
-            setSelectedDir(data.job.projectDir)
+          if (data.job.cmd === 'init') {
+            if (data.job.status === 'done' && data.job.projectDir) {
+              setPanel(null)
+              setSelectedDir(data.job.projectDir)
+            } else if (data.job.status === 'failed') {
+              setToast(T('new.failed', { message: vwLastLogLine(data.job.log) }))
+            }
           }
           loadState()
           loadDetail(selectedDir)
@@ -196,8 +210,6 @@ function Workbench() {
       const parent = dir.replace(/\/+$/, '').split('/').slice(0, -1).join('/') || '/'
       const data = await vwApi('run', { method: 'POST', body: { cmd: 'init', dir: parent, args: [source, dir] } })
       setJob(data.job)
-      setPanel(null)
-      setTab('flow')
       await loadState()
     },
     [loadState],
@@ -274,6 +286,7 @@ function Workbench() {
           base: state.defaultBase,
           onCreate: createProject,
           onClose: () => setPanel(null),
+          job,
         })
       : null,
     toast ? h('div', { className: 'vw-toast' }, toast) : null,

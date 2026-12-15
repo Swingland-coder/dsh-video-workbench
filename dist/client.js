@@ -29,6 +29,7 @@ const VW_DICT = {
     'rail.engine.ok': '引擎 {version}',
     'rail.engine.missing': '未找到引擎',
     'rail.engine.deps': '引擎缺依赖',
+    'rail.pending': '待写台本',
 
     'head.refresh': '刷新',
     'head.aspect': '画幅',
@@ -44,6 +45,8 @@ const VW_DICT = {
     'flow.allDone': '所有步骤都已完成',
     'flow.running': '正在运行：{label}',
     'flow.noEngine': '先装好引擎，再运行流水线',
+    'flow.pending': '这个工程刚初始化，还没有台本。先写 script.json，再回来跑流程。',
+    'flow.goScript': '去写台本',
     'flow.empty': '还没有运行记录',
     'flow.emptyHint': '点上面的任意一步，或直接点「运行下一步」。',
     'flow.log': '日志',
@@ -84,6 +87,7 @@ const VW_DICT = {
     'script.invalid': 'JSON 有误：{message}',
     'script.parseError': '台本解析失败：{message}',
     'script.hint': '直接编辑台本，保存后用「流程」里的校验或编译检查。',
+    'script.pending': '台本还没写：可以直接在这里写 script.json，或者让 Agent 用 video-make-master 技能写。',
 
     'output.none': '还没有产物',
     'output.noneHint': '先在「流程」里跑到「出片」。',
@@ -146,6 +150,8 @@ const VW_DICT = {
     'new.create': '创建',
     'new.cancel': '取消',
     'new.required': '源文件和工程目录都要填',
+    'new.failed': '新建失败：{message}',
+    'new.creating': '正在初始化…',
     'new.name': '工程名称',
     'new.namePh': '留空自动命名',
     'new.autoDir': '将创建在 {dir}',
@@ -184,6 +190,7 @@ const VW_DICT = {
     'rail.engine.ok': 'Engine {version}',
     'rail.engine.missing': 'No engine found',
     'rail.engine.deps': 'Engine deps missing',
+    'rail.pending': 'Needs script',
 
     'head.refresh': 'Refresh',
     'head.aspect': 'Aspect',
@@ -199,6 +206,8 @@ const VW_DICT = {
     'flow.allDone': 'All steps are done',
     'flow.running': 'Running: {label}',
     'flow.noEngine': 'Install the engine first',
+    'flow.pending': 'This project is freshly initialised and has no script yet. Write script.json, then run the flow.',
+    'flow.goScript': 'Write the script',
     'flow.empty': 'No run yet',
     'flow.emptyHint': 'Click any step, or press "Next".',
     'flow.log': 'Log',
@@ -239,6 +248,7 @@ const VW_DICT = {
     'script.invalid': 'Invalid JSON: {message}',
     'script.parseError': 'Script could not be parsed: {message}',
     'script.hint': 'Edit the script directly; save, then use Validate or Compile under Flow.',
+    'script.pending': 'No script yet: write script.json here, or let the agent write it with the video-make-master skill.',
 
     'output.none': 'No artifacts yet',
     'output.noneHint': 'Run the flow up to "Render" first.',
@@ -301,6 +311,8 @@ const VW_DICT = {
     'new.create': 'Create',
     'new.cancel': 'Cancel',
     'new.required': 'Source file and project directory are required',
+    'new.failed': 'Create failed: {message}',
+    'new.creating': 'Initialising…',
     'new.name': 'Project name',
     'new.namePh': 'Leave empty to auto-name',
     'new.autoDir': 'Will be created at {dir}',
@@ -709,7 +721,11 @@ function ProjectRow({ project, active, onSelect }) {
         { className: 'vw-proj-meta' },
         h('span', { className: 'vw-proj-mode' }, T(VW_MODE_KEY[project.mode] || project.mode)),
         h('span', { className: 'vw-proj-sep' }, '·'),
-        h('span', null, T('head.units', { n: project.count, unit })),
+        h(
+          'span',
+          null,
+          project.pending ? T('rail.pending') : T('head.units', { n: project.count, unit }),
+        ),
         project.final ? h('span', { className: 'vw-proj-final', title: T('output.final') }, h(Icon, { name: 'check', size: 11 })) : null,
         project.scriptError ? h('span', { className: 'vw-proj-err', title: project.scriptError }, '!') : null,
       ),
@@ -837,7 +853,11 @@ function ScriptTab({ detail, onSave }) {
         ? h('span', { className: 'vw-alert' }, problem)
         : dirty
           ? h('span', { className: 'vw-dirty' }, T('script.dirty'))
-          : h('span', { className: 'vw-hint' }, T('script.hint')),
+          : h(
+              'span',
+              { className: detail.pending ? 'vw-dirty' : 'vw-hint' },
+              detail.pending ? T('script.pending') : T('script.hint'),
+            ),
       h(
         Btn,
         { variant: 'primary', onClick: save, disabled: !dirty || !!problem || saving, size: 'sm' },
@@ -848,6 +868,7 @@ function ScriptTab({ detail, onSave }) {
       className: 'vw-editor',
       value: text,
       spellCheck: false,
+      placeholder: detail.pending ? T('script.pending') : '',
       onChange: (event) => setText(event.target.value),
     }),
   )
@@ -893,7 +914,7 @@ function StepCard({ step, index, state, disabled, onClick }) {
   )
 }
 
-function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied }) {
+function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onGoScript }) {
   const steps = VW_STEPS[detail.mode] || []
   const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null)
   const running = job?.status === 'running' && job.projectDir === detail.dir
@@ -913,6 +934,15 @@ function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied }) {
   return h(
     'div',
     { className: 'vw-flow' },
+    detail.pending
+      ? h(
+          'div',
+          { className: 'vw-pending' },
+          h(Icon, { name: 'spark', size: 16 }),
+          h('span', { className: 'vw-pending-text' }, T('flow.pending')),
+          h(Btn, { variant: 'primary', size: 'sm', onClick: onGoScript }, T('flow.goScript')),
+        )
+      : null,
     h('p', { className: 'vw-flow-hint' }, T('flow.hint')),
     h(
       'div',
@@ -1192,6 +1222,7 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
             onCancel,
             onCopyLog,
             copied,
+            onGoScript: () => setTab('script'),
           })
         : tab === 'script'
           ? h(ScriptTab, { detail, onSave })
@@ -1347,13 +1378,14 @@ function vwTimestamp() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
 }
 
-function NewProjectPanel({ base, onCreate, onClose }) {
+function NewProjectPanel({ base, onCreate, onClose, job }) {
   const [source, setSource] = useState('')
   const [name, setName] = useState('')
   const [dir, setDir] = useState('')
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const creating = job?.cmd === 'init' && job.status === 'running'
   const safeBase = String(base || '').replace(/\/+$/, '')
   const autoName = vwSlug(name) || vwSlug(source) || `video-${vwTimestamp()}`
   const target = touched && dir.trim() ? dir.trim() : `${safeBase}/${autoName}`
@@ -1402,7 +1434,7 @@ function NewProjectPanel({ base, onCreate, onClose }) {
     h(
       'div',
       { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: create, disabled: busy }, T('new.create')),
+      h(Btn, { variant: 'primary', onClick: create, disabled: busy || creating }, creating ? T('new.creating') : T('new.create')),
       h(Btn, { onClick: onClose }, T('new.cancel')),
       message ? h('span', { className: 'vw-alert' }, message) : null,
     ),
@@ -1424,6 +1456,15 @@ function vwLocalGet(key, fallback) {
   } catch {
     return fallback
   }
+}
+
+/** 日志里最后一条有意义的行（给失败提示用）。 */
+function vwLastLogLine(log) {
+  const lines = String(log || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('at ') && !line.startsWith('^'))
+  return lines[lines.length - 1] || ''
 }
 
 function vwLocalSet(key, value) {
@@ -1520,8 +1561,13 @@ function Workbench() {
         if (stopped) return
         setJob(data.job)
         if (data.job.status !== 'running') {
-          if (data.job.cmd === 'init' && data.job.status === 'done' && data.job.projectDir) {
-            setSelectedDir(data.job.projectDir)
+          if (data.job.cmd === 'init') {
+            if (data.job.status === 'done' && data.job.projectDir) {
+              setPanel(null)
+              setSelectedDir(data.job.projectDir)
+            } else if (data.job.status === 'failed') {
+              setToast(T('new.failed', { message: vwLastLogLine(data.job.log) }))
+            }
           }
           loadState()
           loadDetail(selectedDir)
@@ -1609,8 +1655,6 @@ function Workbench() {
       const parent = dir.replace(/\/+$/, '').split('/').slice(0, -1).join('/') || '/'
       const data = await vwApi('run', { method: 'POST', body: { cmd: 'init', dir: parent, args: [source, dir] } })
       setJob(data.job)
-      setPanel(null)
-      setTab('flow')
       await loadState()
     },
     [loadState],
@@ -1687,6 +1731,7 @@ function Workbench() {
           base: state.defaultBase,
           onCreate: createProject,
           onClose: () => setPanel(null),
+          job,
         })
       : null,
     toast ? h('div', { className: 'vw-toast' }, toast) : null,
@@ -2007,6 +2052,18 @@ body[data-ds-dark-theme] .vw-root {
 .vw-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .vw-path { margin-top: 6px; font-family: var(--vw-mono); font-size: 11px; color: var(--vw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vw-head-actions { flex: none; padding-top: 2px; }
+.vw-pending {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--vw-blue) 30%, transparent);
+  border-radius: 8px;
+  background: var(--vw-tint);
+  color: var(--vw-ink);
+  font-size: 12px;
+}
+.vw-pending-text { flex: 1; min-width: 0; }
 .vw-banner {
   margin: 0 26px 8px;
   display: flex;
