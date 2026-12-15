@@ -9,9 +9,9 @@ import { isPreviewable, streamFile } from './files.js'
 import { Jobs } from './jobs.js'
 import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
-import { dshHome, fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
+import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.2.4'
+export const VERSION = '0.2.5'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -89,10 +89,12 @@ function authorize(ctx, req) {
   return connection.requestRejection({ headers: req.headers }) || undefined
 }
 
-/** 新工程的默认根目录：设置里的生成位置 → $DSH_HOME/视频制作大师（DSH 里一个固定的视频工程文件夹）。 */
+/** 新工程的默认根目录：设置里的生成位置 → 插件自己的视频工程文件夹。
+ * 默认放在插件的 DSH 数据目录下（$DSH_HOME/video-workbench/视频制作大师），属于插件的一部分；
+ * 用户可以在设置里手动改成别的目录。 */
 function defaultProjectsDir(state) {
   const configured = typeof state.settings.projectsDir === 'string' ? state.settings.projectsDir.trim() : ''
-  return realpathDeep(configured || join(dshHome(), '视频制作大师'))
+  return realpathDeep(configured || join(workbenchHome(), '视频制作大师'))
 }
 
 /** 插件运行时状态：设置、任务、扫描缓存。 */

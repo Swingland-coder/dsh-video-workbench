@@ -44,7 +44,7 @@ Requires DSH `>=0.2.1-rc.2 <0.3.0` and Node ≥ 20.
 - **Script** — edit the marker file and save; invalid JSON is reported before saving.
 - **Output** — video preview over HTTP Range, cache-busted contact sheet, timeline summary, per-beat review issues.
 - **Settings** — engine status, engine directory, **projects location** (where new projects go by default), scan roots, environment check and one-click engine install (with confirmation).
-- **New project** — just give a source file (PDF / Markdown / text, from any directory including `~/Downloads/...`); the project directory is auto-filled as `<projects location>/<project name>` and can be edited; the default projects location is one fixed folder inside DSH, `$DSH_HOME/视频制作大师` (never your code repo), configurable in Settings. A freshly initialised project shows up in the left rail right away as "needs script".
+- **New project** — just give a source file (PDF / Markdown / text, from any directory including `~/Downloads/...`); the project directory is auto-filled as `<projects location>/<project name>` and can be edited; the default projects location is the plugin's own folder `$DSH_HOME/video-workbench/视频制作大师` (never your code repo, unless you change it in Settings), configurable in Settings. A freshly initialised project shows up in the left rail right away as "needs script".
 
 ## Agent skill
 
