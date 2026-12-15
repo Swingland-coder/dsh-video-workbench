@@ -10,7 +10,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.2.0'
+export const VERSION = '0.2.1'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -136,12 +136,23 @@ export function createState(ctx, config = {}) {
       for (const dir of state.config.roots ?? []) {
         if (typeof dir === 'string' && dir.trim()) roots.add(realpathDeep(dir))
       }
+      if (typeof state.settings.projectsDir === 'string' && state.settings.projectsDir.trim()) {
+        roots.add(realpathDeep(state.settings.projectsDir))
+      }
       let list = [...roots].filter((dir) => existsSync(dir))
       if (!list.length) {
         const cwd = realpathDeep(process.cwd())
         if (existsSync(cwd)) list = [cwd]
       }
       return list.slice(0, MAX_ROOTS)
+    },
+
+    /** 新工程的默认生成位置：设置里的生成路径 → 第一个 DSH 工作区 → 启动目录。 */
+    defaultBase() {
+      const configured = typeof state.settings.projectsDir === 'string' ? state.settings.projectsDir.trim() : ''
+      if (configured) return realpathDeep(configured)
+      const list = state.roots()
+      return list[0] || realpathDeep(process.cwd())
     },
 
     async saveSettings(patch) {
@@ -234,7 +245,9 @@ async function stateRoute(state, res) {
     settings: {
       engine: state.settings.engine || '',
       roots: state.settings.roots || [],
+      projectsDir: state.settings.projectsDir || '',
     },
+    defaultBase: state.defaultBase(),
     projects: result.projects,
     scan: { truncated: result.truncated, errors: result.errors.slice(0, 5) },
     results: state.results,
@@ -255,6 +268,16 @@ async function settingsRoute(state, req, res) {
       const dir = realpathDeep(value)
       if (!isEngineDir(dir)) throw fail(400, '这个目录不是 video-make-master 引擎（缺少 bin/vw.mjs）')
       patch.engine = dir
+    }
+  }
+  if (typeof body.projectsDir === 'string') {
+    const value = body.projectsDir.trim()
+    if (!value) {
+      patch.projectsDir = ''
+    } else {
+      const dir = realpathDeep(value)
+      await mkdir(dir, { recursive: true })
+      patch.projectsDir = dir
     }
   }
   if (Array.isArray(body.roots)) {
@@ -315,6 +338,8 @@ async function runRoute(state, req, res) {
       env: childEnv(engine.dir),
     },
   ]
+  // 新建工程：确保目标目录的父级存在（目标本身由 vw init 创建）
+  if (plan.cmd === 'init') await mkdir(dirname(plan.paths[1]), { recursive: true })
   const projectDir =
     plan.cmd === 'doctor' || plan.cmd === 'catalog'
       ? null

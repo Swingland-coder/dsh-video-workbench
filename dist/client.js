@@ -127,6 +127,9 @@ const VW_DICT = {
     'settings.source.path': 'PATH 里的 vw',
     'settings.source.workspace': '工作区里的 video-make-master',
     'settings.noEngine': '还没有找到 video-make-master 引擎',
+    'settings.projectsDir': '生成位置',
+    'settings.projectsDirHint': '新工程默认建在这个目录下；留空就用当前 DSH 工作区。',
+    'settings.projectsDirPh': '留空 = 当前工作区',
     'settings.doctorLog': '体检日志',
 
     'install.title': '安装引擎',
@@ -143,6 +146,11 @@ const VW_DICT = {
     'new.create': '创建',
     'new.cancel': '取消',
     'new.required': '源文件和工程目录都要填',
+    'new.name': '工程名称',
+    'new.namePh': '留空自动命名',
+    'new.autoDir': '将创建在 {dir}',
+    'new.base': '生成位置',
+    'new.defaultHint': '默认放在 {base} 下，可以改。',
 
     'mode.explainer': '讲解',
     'mode.cut': '剪辑',
@@ -274,6 +282,9 @@ const VW_DICT = {
     'settings.source.path': 'vw on PATH',
     'settings.source.workspace': 'video-make-master in a workspace',
     'settings.noEngine': 'video-make-master engine not found',
+    'settings.projectsDir': 'Projects location',
+    'settings.projectsDirHint': 'New projects go under this directory; leave empty to use the current DSH workspace.',
+    'settings.projectsDirPh': 'empty = current workspace',
     'settings.doctorLog': 'Check log',
 
     'install.title': 'Install engine',
@@ -290,6 +301,11 @@ const VW_DICT = {
     'new.create': 'Create',
     'new.cancel': 'Cancel',
     'new.required': 'Source file and project directory are required',
+    'new.name': 'Project name',
+    'new.namePh': 'Leave empty to auto-name',
+    'new.autoDir': 'Will be created at {dir}',
+    'new.base': 'Projects location',
+    'new.defaultHint': 'Defaults under {base}; you can change it.',
 
     'mode.explainer': 'Explainer',
     'mode.cut': 'Cut',
@@ -1189,6 +1205,7 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
 
 function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
   const [engine, setEngine] = useState(state?.settings?.engine || '')
+  const [projectsDir, setProjectsDir] = useState(state?.settings?.projectsDir || '')
   const [roots, setRoots] = useState(state?.settings?.roots || [])
   const [rootInput, setRootInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -1209,7 +1226,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
     setBusy(true)
     setMessage('')
     try {
-      await onSave({ engine, roots })
+      await onSave({ engine, roots, projectsDir })
       setMessage(T('settings.saved'))
     } catch (err) {
       setMessage(err.message)
@@ -1243,6 +1260,11 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
       Field,
       { label: T('settings.engine'), hint: T('settings.engineHint') },
       h(Input, { value: engine, onChange: setEngine, placeholder: T('settings.enginePh') }),
+    ),
+    h(
+      Field,
+      { label: T('settings.projectsDir'), hint: T('settings.projectsDirHint') },
+      h(Input, { value: projectsDir, onChange: setProjectsDir, placeholder: state?.defaultBase || T('settings.projectsDirPh') }),
     ),
     h(
       Field,
@@ -1309,21 +1331,42 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
   )
 }
 
-function NewProjectPanel({ onCreate, onClose }) {
+function vwSlug(text) {
+  // 只取路径的最后一段作为工程名
+  const base = String(text || '').trim().split(/[\\/]/).filter(Boolean).pop() || ''
+  return base
+    .replace(/\.[^.]+$/, '')
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, '-')
+    .slice(0, 40)
+}
+
+function vwTimestamp() {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+}
+
+function NewProjectPanel({ base, onCreate, onClose }) {
   const [source, setSource] = useState('')
+  const [name, setName] = useState('')
   const [dir, setDir] = useState('')
+  const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const safeBase = String(base || '').replace(/\/+$/, '')
+  const autoName = vwSlug(name) || vwSlug(source) || `video-${vwTimestamp()}`
+  const target = touched && dir.trim() ? dir.trim() : `${safeBase}/${autoName}`
 
   const create = async () => {
-    if (!source.trim() || !dir.trim()) {
+    if (!source.trim() || !target) {
       setMessage(T('new.required'))
       return
     }
     setBusy(true)
     setMessage('')
     try {
-      await onCreate(source.trim(), dir.trim())
+      await onCreate(source.trim(), target)
     } catch (err) {
       setMessage(err.message)
     } finally {
@@ -1341,8 +1384,20 @@ function NewProjectPanel({ onCreate, onClose }) {
     ),
     h(
       Field,
-      { label: T('new.dir'), hint: T('new.hint') },
-      h(Input, { value: dir, onChange: setDir, placeholder: T('new.dirPh') }),
+      { label: T('new.name'), hint: T('new.hint') },
+      h(Input, { value: name, onChange: setName, placeholder: autoName }),
+    ),
+    h(
+      Field,
+      { label: T('new.base'), hint: T('new.defaultHint', { base: safeBase || '—' }) },
+      h(Input, {
+        value: target,
+        onChange: (value) => {
+          setTouched(true)
+          setDir(value)
+        },
+        placeholder: `${safeBase}/…`,
+      }),
     ),
     h(
       'div',
@@ -1351,6 +1406,7 @@ function NewProjectPanel({ onCreate, onClose }) {
       h(Btn, { onClick: onClose }, T('new.cancel')),
       message ? h('span', { className: 'vw-alert' }, message) : null,
     ),
+    h('p', { className: 'vw-hint' }, T('new.autoDir', { dir: target })),
   )
 }
 
@@ -1378,13 +1434,16 @@ function vwLocalSet(key, value) {
   }
 }
 
-function EmptyState() {
+function EmptyState({ onNew }) {
   return h(
     'div',
     { className: 'vw-empty' },
     h(BrandMark, { size: 44 }),
     h('p', { className: 'vw-empty-title' }, T('misc.noProject')),
     h('p', { className: 'vw-hint' }, T('misc.noProjectHint')),
+    onNew
+      ? h(Btn, { variant: 'primary', onClick: onNew }, h(Icon, { name: 'plus', size: 14 }), h('span', null, T('rail.new')))
+      : null,
   )
 }
 
@@ -1611,7 +1670,7 @@ function Workbench() {
           })
         : detailError
           ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))
-          : h(EmptyState),
+          : h(EmptyState, { onNew: () => setPanel('new') }),
     ),
     panel === 'settings'
       ? h(SettingsPanel, {
@@ -1623,7 +1682,13 @@ function Workbench() {
           job,
         })
       : null,
-    panel === 'new' ? h(NewProjectPanel, { onCreate: createProject, onClose: () => setPanel(null) }) : null,
+    panel === 'new'
+      ? h(NewProjectPanel, {
+          base: state.defaultBase,
+          onCreate: createProject,
+          onClose: () => setPanel(null),
+        })
+      : null,
     toast ? h('div', { className: 'vw-toast' }, toast) : null,
   )
 }

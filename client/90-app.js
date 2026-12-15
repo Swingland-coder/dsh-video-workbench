@@ -21,13 +21,16 @@ function vwLocalSet(key, value) {
   }
 }
 
-function EmptyState() {
+function EmptyState({ onNew }) {
   return h(
     'div',
     { className: 'vw-empty' },
     h(BrandMark, { size: 44 }),
     h('p', { className: 'vw-empty-title' }, T('misc.noProject')),
     h('p', { className: 'vw-hint' }, T('misc.noProjectHint')),
+    onNew
+      ? h(Btn, { variant: 'primary', onClick: onNew }, h(Icon, { name: 'plus', size: 14 }), h('span', null, T('rail.new')))
+      : null,
   )
 }
 
@@ -254,7 +257,7 @@ function Workbench() {
           })
         : detailError
           ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))
-          : h(EmptyState),
+          : h(EmptyState, { onNew: () => setPanel('new') }),
     ),
     panel === 'settings'
       ? h(SettingsPanel, {
@@ -266,7 +269,13 @@ function Workbench() {
           job,
         })
       : null,
-    panel === 'new' ? h(NewProjectPanel, { onCreate: createProject, onClose: () => setPanel(null) }) : null,
+    panel === 'new'
+      ? h(NewProjectPanel, {
+          base: state.defaultBase,
+          onCreate: createProject,
+          onClose: () => setPanel(null),
+        })
+      : null,
     toast ? h('div', { className: 'vw-toast' }, toast) : null,
   )
 }

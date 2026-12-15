@@ -104,20 +104,40 @@ test('health 与鉴权', async () => {
 
 test('state 列出引擎与工程', async () => {
   const { root, engine, project } = await fixture()
-  const state = createState(fakeCtx(), { engine, roots: [root] })
-  const res = await call(fakeCtx(), state, 'GET', api('state'))
-  const data = res.json()
+  // 设置文件落在 $DSH_HOME/video-workbench；测试里指到临时目录，避免写到真实 ~/.dsh
+  const previousHome = process.env.DSH_HOME
+  process.env.DSH_HOME = join(root, 'home')
+  try {
+    const state = createState(fakeCtx(), { engine, roots: [root] })
+    const res = await call(fakeCtx(), state, 'GET', api('state'))
+    const data = res.json()
 
-  assert.equal(data.engine.ok, true)
-  assert.equal(data.engine.version, '1.2.3')
-  assert.equal(data.engine.source, 'config')
-  assert.ok(data.roots.includes(root))
-  assert.equal(data.projects.length, 1)
-  assert.equal(data.projects[0].dir, project)
-  assert.equal(data.projects[0].mode, 'explainer')
-  assert.equal(data.projects[0].count, 3)
-  assert.ok(data.projects[0].final)
-  assert.ok(data.commands.includes('check'))
+    assert.equal(data.engine.ok, true)
+    assert.equal(data.engine.version, '1.2.3')
+    assert.equal(data.engine.source, 'config')
+    assert.ok(data.roots.includes(root))
+    assert.equal(data.projects.length, 1)
+    assert.equal(data.projects[0].dir, project)
+    assert.equal(data.projects[0].mode, 'explainer')
+    assert.equal(data.projects[0].count, 3)
+    assert.ok(data.projects[0].final)
+    assert.ok(data.commands.includes('check'))
+    // 默认生成位置：没配置 projectsDir 时用第一个已授权的目录（工作区）
+    assert.equal(data.defaultBase, root)
+    assert.equal(data.settings.projectsDir, '')
+
+    // 在设置里指定生成位置后，它会成为默认生成位置，并变成授权根目录
+    const target = join(root, 'generated')
+    const saved = await call(fakeCtx(), state, 'POST', api('settings'), { projectsDir: target })
+    assert.equal(saved.statusCode, 200)
+    const after = (await call(fakeCtx(), state, 'GET', api('state'))).json()
+    assert.equal(after.defaultBase, realpathDeep(target))
+    assert.ok(after.roots.includes(realpathDeep(target)))
+    assert.equal(after.settings.projectsDir, realpathDeep(target))
+  } finally {
+    if (previousHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previousHome
+  }
 })
 
 test('project 详情与台本写回', async () => {

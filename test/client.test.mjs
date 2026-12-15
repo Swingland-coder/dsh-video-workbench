@@ -198,7 +198,8 @@ run('各组件可以渲染', async () => {
   assert.match(settings, /引擎目录/)
   assert.match(settings, /扫描目录/)
 
-  const create = render(C.NewProjectPanel, { onCreate: async () => {}, onClose() {} })
+  const create = render(C.NewProjectPanel, { base: '/ws', onCreate: async () => {}, onClose() {} })
   assert.match(create, /新建工程/)
+  assert.match(create, /\/ws\//)
 
 })

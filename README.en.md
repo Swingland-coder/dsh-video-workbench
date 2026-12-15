@@ -22,7 +22,7 @@ Requires DSH `>=0.2.1-rc.2 <0.3.0` and Node ≥ 20.
 ## Quick start
 
 1. **Install the engine.** Open the Video Workbench panel. The engine is auto-detected (a `video-make-master` inside a DSH workspace counts too); when none is found, open *Settings* (gear at the bottom left) → *Install engine*: it clones into `$DSH_HOME/video-workbench/engine`, then runs `npm install` and the asset download (a few hundred MB; needs `git` and `npm`). If you already have an engine, point the plugin at it under *Settings*.
-2. **Pick a project.** The left column lists every directory under the scan roots that contains `script.json` / `cut.json` / `talk.json` / `demo.json`, newest first, each with a contact-sheet thumbnail and a mode badge.
+2. **Pick a project.** The left column lists every directory under the scan roots that contains `script.json` / `cut.json` / `talk.json` / `demo.json`, newest first, each with a contact-sheet thumbnail and a mode badge. New projects default to `<projects location>/<name>` under the current DSH workspace — no manual folder picking needed.
 3. **Run the flow.** The Flow tab lays the mode's steps out as a step strip — done ones get a check, failures turn red; click any step to rerun it, or press *Next: …* to advance in order:
 
    | Mode | Marker | Steps |
@@ -43,8 +43,8 @@ Requires DSH `>=0.2.1-rc.2 <0.3.0` and Node ≥ 20.
 - **Log** — live, copyable, cancellable (the whole process group, including ffmpeg / Remotion children, goes away); one job per project at a time.
 - **Script** — edit the marker file and save; invalid JSON is reported before saving.
 - **Output** — video preview over HTTP Range, cache-busted contact sheet, timeline summary, per-beat review issues.
-- **Settings** — engine status, engine directory, scan roots, environment check and one-click engine install (with confirmation).
-- **New project** — give a source file (PDF / Markdown / text) and a target directory to run `vw init`.
+- **Settings** — engine status, engine directory, **projects location** (where new projects go by default), scan roots, environment check and one-click engine install (with confirmation).
+- **New project** — just give a source file (PDF / Markdown / text); the project directory is auto-filled as `<projects location>/<source name>` and can be edited; the default projects location is the current DSH workspace (configurable in Settings).
 
 ## Agent skill
 

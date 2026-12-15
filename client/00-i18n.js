@@ -115,6 +115,9 @@ const VW_DICT = {
     'settings.source.path': 'PATH 里的 vw',
     'settings.source.workspace': '工作区里的 video-make-master',
     'settings.noEngine': '还没有找到 video-make-master 引擎',
+    'settings.projectsDir': '生成位置',
+    'settings.projectsDirHint': '新工程默认建在这个目录下；留空就用当前 DSH 工作区。',
+    'settings.projectsDirPh': '留空 = 当前工作区',
     'settings.doctorLog': '体检日志',
 
     'install.title': '安装引擎',
@@ -131,6 +134,11 @@ const VW_DICT = {
     'new.create': '创建',
     'new.cancel': '取消',
     'new.required': '源文件和工程目录都要填',
+    'new.name': '工程名称',
+    'new.namePh': '留空自动命名',
+    'new.autoDir': '将创建在 {dir}',
+    'new.base': '生成位置',
+    'new.defaultHint': '默认放在 {base} 下，可以改。',
 
     'mode.explainer': '讲解',
     'mode.cut': '剪辑',
@@ -262,6 +270,9 @@ const VW_DICT = {
     'settings.source.path': 'vw on PATH',
     'settings.source.workspace': 'video-make-master in a workspace',
     'settings.noEngine': 'video-make-master engine not found',
+    'settings.projectsDir': 'Projects location',
+    'settings.projectsDirHint': 'New projects go under this directory; leave empty to use the current DSH workspace.',
+    'settings.projectsDirPh': 'empty = current workspace',
     'settings.doctorLog': 'Check log',
 
     'install.title': 'Install engine',
@@ -278,6 +289,11 @@ const VW_DICT = {
     'new.create': 'Create',
     'new.cancel': 'Cancel',
     'new.required': 'Source file and project directory are required',
+    'new.name': 'Project name',
+    'new.namePh': 'Leave empty to auto-name',
+    'new.autoDir': 'Will be created at {dir}',
+    'new.base': 'Projects location',
+    'new.defaultHint': 'Defaults under {base}; you can change it.',
 
     'mode.explainer': 'Explainer',
     'mode.cut': 'Cut',

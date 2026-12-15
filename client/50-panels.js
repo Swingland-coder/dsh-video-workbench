@@ -2,6 +2,7 @@
 
 function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
   const [engine, setEngine] = useState(state?.settings?.engine || '')
+  const [projectsDir, setProjectsDir] = useState(state?.settings?.projectsDir || '')
   const [roots, setRoots] = useState(state?.settings?.roots || [])
   const [rootInput, setRootInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -22,7 +23,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
     setBusy(true)
     setMessage('')
     try {
-      await onSave({ engine, roots })
+      await onSave({ engine, roots, projectsDir })
       setMessage(T('settings.saved'))
     } catch (err) {
       setMessage(err.message)
@@ -56,6 +57,11 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
       Field,
       { label: T('settings.engine'), hint: T('settings.engineHint') },
       h(Input, { value: engine, onChange: setEngine, placeholder: T('settings.enginePh') }),
+    ),
+    h(
+      Field,
+      { label: T('settings.projectsDir'), hint: T('settings.projectsDirHint') },
+      h(Input, { value: projectsDir, onChange: setProjectsDir, placeholder: state?.defaultBase || T('settings.projectsDirPh') }),
     ),
     h(
       Field,
@@ -122,21 +128,42 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
   )
 }
 
-function NewProjectPanel({ onCreate, onClose }) {
+function vwSlug(text) {
+  // 只取路径的最后一段作为工程名
+  const base = String(text || '').trim().split(/[\\/]/).filter(Boolean).pop() || ''
+  return base
+    .replace(/\.[^.]+$/, '')
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, '-')
+    .slice(0, 40)
+}
+
+function vwTimestamp() {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+}
+
+function NewProjectPanel({ base, onCreate, onClose }) {
   const [source, setSource] = useState('')
+  const [name, setName] = useState('')
   const [dir, setDir] = useState('')
+  const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const safeBase = String(base || '').replace(/\/+$/, '')
+  const autoName = vwSlug(name) || vwSlug(source) || `video-${vwTimestamp()}`
+  const target = touched && dir.trim() ? dir.trim() : `${safeBase}/${autoName}`
 
   const create = async () => {
-    if (!source.trim() || !dir.trim()) {
+    if (!source.trim() || !target) {
       setMessage(T('new.required'))
       return
     }
     setBusy(true)
     setMessage('')
     try {
-      await onCreate(source.trim(), dir.trim())
+      await onCreate(source.trim(), target)
     } catch (err) {
       setMessage(err.message)
     } finally {
@@ -154,8 +181,20 @@ function NewProjectPanel({ onCreate, onClose }) {
     ),
     h(
       Field,
-      { label: T('new.dir'), hint: T('new.hint') },
-      h(Input, { value: dir, onChange: setDir, placeholder: T('new.dirPh') }),
+      { label: T('new.name'), hint: T('new.hint') },
+      h(Input, { value: name, onChange: setName, placeholder: autoName }),
+    ),
+    h(
+      Field,
+      { label: T('new.base'), hint: T('new.defaultHint', { base: safeBase || '—' }) },
+      h(Input, {
+        value: target,
+        onChange: (value) => {
+          setTouched(true)
+          setDir(value)
+        },
+        placeholder: `${safeBase}/…`,
+      }),
     ),
     h(
       'div',
@@ -164,5 +203,6 @@ function NewProjectPanel({ onCreate, onClose }) {
       h(Btn, { onClick: onClose }, T('new.cancel')),
       message ? h('span', { className: 'vw-alert' }, message) : null,
     ),
+    h('p', { className: 'vw-hint' }, T('new.autoDir', { dir: target })),
   )
 }
