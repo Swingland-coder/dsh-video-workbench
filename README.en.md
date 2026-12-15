@@ -46,6 +46,17 @@ Requires DSH `>=0.2.1-rc.2 <0.3.0` and Node ≥ 20.
 - **Settings** — engine status, engine directory, **projects location** (where new projects go by default), scan roots, environment check, one-click engine install and an **install engine dependencies** action (when an existing engine directory has no `node_modules`), an optional npm registry, and an optional **vision model** (base URL / model / API key, used by annotate / see).
 - **New project** — just give a source file (PDF / Markdown / text, from any directory including `~/Downloads/...`); the project directory is auto-filled as `<projects location>/<project name>` and can be edited; the default projects location is the plugin's own folder `$DSH_HOME/video-workbench/视频制作大师` (never your code repo, unless you change it in Settings), configurable in Settings. A freshly initialised project shows up in the left rail right away as "needs script".
 
+## One conversation per project
+
+The workbench registers a DSH workspace called `视频制作大师` (the plugin's projects folder); each project gets its own **session** under it:
+
+- Finishing a new project silently creates a session named after the project.
+- The **"New session / Open session"** button at the top right of a project: the first click creates the session under `视频制作大师` and sends a kickoff prompt; later clicks just open the existing session.
+- The Flow tab offers **"Let the agent write the script in a session"** for projects that need a script: it creates/opens the session and prompts the agent to use the video-make-master skill (read the source, write `script.json`, run the `vw` flow) — the process is visible in the conversation.
+- The session uses the model you configured in DSH — no extra API key needed.
+
+> Note: when the agent runs vw inside its own session it must be able to write the engine's cache files. If the session permission is "Workspace Write" and the engine is outside the `视频制作大师` folder, switch to full access, or just use the workbench's Flow buttons (they run on the host, outside the session sandbox).
+
 ## Agent skill
 
 The plugin registers a skill provider through `ctx.skills` under the name `video-make-master`. When loaded, the body is rendered for the current environment:

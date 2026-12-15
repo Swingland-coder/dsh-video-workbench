@@ -57,10 +57,14 @@ function Workbench() {
   const [panel, setPanel] = useState(null)
   const [toast, setToast] = useState('')
   const [copied, setCopied] = useState(false)
+  const [sessionBusy, setSessionBusy] = useState(false)
+  const [, setSessionTick] = useState(0)
 
   const loadState = useCallback(async () => {
     try {
-      setState(await vwApi('state'))
+      const data = await vwApi('state')
+      vwDefaultBase = data.defaultBase || vwDefaultBase
+      setState(data)
       setLoadError('')
     } catch (err) {
       setLoadError(err.message)
@@ -126,6 +130,10 @@ function Workbench() {
             if (data.job.status === 'done' && data.job.projectDir) {
               setPanel(null)
               setSelectedDir(data.job.projectDir)
+              const name = data.job.projectDir.split('/').filter(Boolean).pop() || '视频工程'
+              vwEnsureProjectSession({ dir: data.job.projectDir, title: name, kickoff: null, open: false })
+                .then(() => setSessionTick((n) => n + 1))
+                .catch(() => {})
             } else if (data.job.status === 'failed') {
               setToast(T('new.failed', { message: vwLastLogLine(data.job.log) }))
             }
@@ -230,6 +238,27 @@ function Workbench() {
     }
   }, [])
 
+  const openProjectSession = useCallback(async (dir, title, opts = {}) => {
+    if (!dir) return
+    setSessionBusy(true)
+    try {
+      const map = vwSessionMap()
+      const fresh = opts.fresh === true
+      const exists = Boolean(map[dir]) && !fresh
+      if (fresh) {
+        delete map[dir]
+        vwSaveSessionMap(map)
+      }
+      const text = opts.kickoff ? (exists ? vwKickoffContinuePrompt(dir, title) : vwKickoffPrompt(dir, title)) : ''
+      await vwEnsureProjectSession({ dir, title, kickoff: text || null, open: true })
+      setSessionTick((n) => n + 1)
+    } catch (err) {
+      setToast(T('session.failed', { message: err.message }))
+    } finally {
+      setSessionBusy(false)
+    }
+  }, [])
+
   const installDeps = useCallback(async () => {
     try {
       const data = await vwApi('engine/deps', { method: 'POST', body: { confirm: true } })
@@ -286,6 +315,11 @@ function Workbench() {
             onSkipSee: setSkipSee,
             onInstallDeps: installDeps,
             onOpenSettings: () => setPanel('settings'),
+            hasSession: Boolean(vwSessionMap()[detail.dir]),
+            sessionBusy,
+            onOpenSession: () => openProjectSession(detail.dir, detail.title || detail.name, {}),
+            onKickoffSession: () => openProjectSession(detail.dir, detail.title || detail.name, { kickoff: true }),
+            onFreshSession: () => openProjectSession(detail.dir, detail.title || detail.name, { kickoff: true, fresh: true }),
           })
         : detailError
           ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))
@@ -316,6 +350,7 @@ function Workbench() {
 
 /** 客户端插件入口：注册字典、主面板页面和侧栏图标。 */
 function apply(ctx) {
+  vwCtx = ctx
   vwLocaleSvc = ctx.locale
   T = ctx.locale.bind(VW_NS)
   ctx.effect(() => vwRegisterDictionaries(ctx), 'video-workbench: dictionaries')

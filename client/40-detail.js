@@ -115,6 +115,8 @@ function FlowTab({
   onSkipSee,
   onInstallDeps,
   onOpenSettings,
+  sessionBusy,
+  onKickoffSession,
 }) {
   const steps = vwStepsFor(detail, modelAvailable)
   const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null, modelAvailable)
@@ -189,6 +191,7 @@ function FlowTab({
           h(Icon, { name: 'spark', size: 16 }),
           h('span', { className: 'vw-pending-text' }, T('flow.pending')),
           h(Btn, { variant: 'primary', size: 'sm', onClick: onGoScript }, T('flow.goScript')),
+          h(Btn, { size: 'sm', onClick: onKickoffSession, disabled: sessionBusy }, T('session.kickoff')),
         )
       : null,
     h('p', { className: 'vw-flow-hint' }, T('flow.hint')),
@@ -421,6 +424,11 @@ function ProjectDetail({
   onSkipSee,
   onInstallDeps,
   onOpenSettings,
+  hasSession,
+  sessionBusy,
+  onOpenSession,
+  onKickoffSession,
+  onFreshSession,
 }) {
   const projectJob = job && job.projectDir === detail.dir ? job : null
   const modelAvailable = state?.engine?.model !== false
@@ -447,6 +455,9 @@ function ProjectDetail({
       h(
         'div',
         { className: 'vw-head-actions' },
+        hasSession
+          ? h(Btn, { size: 'sm', onClick: onOpenSession, disabled: sessionBusy }, h(Icon, { name: 'terminal', size: 13 }), h('span', null, T('session.open')))
+          : h(Btn, { size: 'sm', onClick: onKickoffSession, disabled: sessionBusy }, h(Icon, { name: 'terminal', size: 13 }), h('span', null, T('session.create'))),
         h(IconBtn, { icon: 'refresh', title: T('head.refresh'), onClick: onRefresh }),
       ),
     ),
@@ -501,6 +512,8 @@ function ProjectDetail({
             onSkipSee,
             onInstallDeps,
             onOpenSettings,
+            sessionBusy,
+            onKickoffSession,
             state,
           })
         : tab === 'script'

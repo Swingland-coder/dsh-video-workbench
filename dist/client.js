@@ -135,6 +135,11 @@ const VW_DICT = {
     'preflight.skip': '跳过视觉审查',
     'preflight.skipped': '已跳过视觉审查',
     'preflight.unskip': '恢复',
+    'session.open': '打开会话',
+    'session.create': '新建会话',
+    'session.kickoff': '在会话里让 Agent 写台本',
+    'session.failed': '无法创建会话：{message}',
+    'session.preparing': '正在准备会话…',
     'settings.model': '视觉模型（可选）',
     'settings.modelHint': '给 annotate / see 用的视觉模型；不配就跳过视觉审查。',
     'settings.modelBase': '接口地址',
@@ -320,6 +325,11 @@ const VW_DICT = {
     'preflight.skip': 'Skip visual review',
     'preflight.skipped': 'Visual review skipped',
     'preflight.unskip': 'Enable',
+    'session.open': 'Open session',
+    'session.create': 'New session',
+    'session.kickoff': 'Let the agent write the script in a session',
+    'session.failed': 'Could not create a session: {message}',
+    'session.preparing': 'Preparing session…',
     'settings.model': 'Vision model (optional)',
     'settings.modelHint': 'Vision model for annotate / see; leave empty to skip the visual review.',
     'settings.modelBase': 'API base URL',
@@ -441,6 +451,118 @@ function vwRegisterDictionaries(ctx) {
       }
     }
   }
+}
+
+/* ===== 05-sessions.js ===== */
+/* 每个视频工程 = DSH 工作区「视频制作大师」下的一个独立会话。
+ * 这里用 DSH 客户端服务（workspaces / sessions / uiWorkspace）创建会话、改名、
+ * 发一条开工提示词，并切到那个会话，让执行过程在对话里可见。 */
+
+let vwCtx = null
+let vwDefaultBase = ''
+
+const VW_STORE_SESSIONS = 'vw:sessions'
+
+/** 工程目录 → DSH 会话 id（存在浏览器的 localStorage 里）。 */
+function vwSessionMap() {
+  try {
+    const parsed = JSON.parse(globalThis.localStorage?.getItem(VW_STORE_SESSIONS) || '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function vwSaveSessionMap(map) {
+  try {
+    globalThis.localStorage?.setItem(VW_STORE_SESSIONS, JSON.stringify(map))
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+}
+
+function vwServices() {
+  const get = (name) => (vwCtx && typeof vwCtx.get === 'function' ? vwCtx.get(name) : null)
+  return { workspaces: get('workspaces'), sessions: get('sessions'), uiWorkspace: get('uiWorkspace') }
+}
+
+/** 为工程创建（或找到已有的）独立 DSH 会话：工作区是「视频制作大师」文件夹。 */
+async function vwEnsureProjectSession({ dir, title, kickoff, open = true }) {
+  const { workspaces, sessions, uiWorkspace } = vwServices()
+  if (!workspaces || !sessions) throw new Error('DSH session services are unavailable')
+  const map = vwSessionMap()
+  let sid = map[dir]
+  let byId = {}
+  try {
+    byId = sessions.list?.getSnapshot?.()?.byId || {}
+  } catch {
+    byId = {}
+  }
+  if (!sid || !byId[sid]) {
+    const base = vwDefaultBase || dir.replace(/\/[^/]+\/?$/, '')
+    const ws = await workspaces.create({ path: base })
+    sid = await sessions.create({ workspaceId: ws.workspaceId })
+    map[dir] = sid
+    vwSaveSessionMap(map)
+  }
+  let face = null
+  let ref = null
+  try {
+    if (typeof sessions.retain === 'function') {
+      ref = sessions.retain(sid, { source: 'video-workbench' })
+      try {
+        await ref.ready
+      } catch {
+        /* 打开失败也要继续尝试 */
+      }
+    }
+    const actx = sessions.scope?.(sid)
+    face = actx && sessions.sessionOf ? sessions.sessionOf(actx) : null
+    if (face?.rename) {
+      try {
+        await face.rename(String(title || '视频工程').slice(0, 80))
+      } catch {
+        /* 改名失败不影响使用 */
+      }
+    }
+    if (kickoff && face?.prompt) {
+      const r = await face.prompt([{ type: 'text', text: kickoff }], 'queue')
+      if (r && r.ok === false) throw new Error(r.error?.message || 'prompt rejected')
+    }
+  } finally {
+    try {
+      ref?.release?.()
+    } catch {
+      /* ignore */
+    }
+  }
+  if (open && uiWorkspace?.openSession) {
+    try {
+      uiWorkspace.openSession(sid)
+    } catch {
+      /* 打不开会话不影响创建 */
+    }
+  }
+  return sid
+}
+
+/** 让 Agent 在会话里开始该工程的提示词。 */
+function vwKickoffPrompt(dir, title) {
+  return [
+    `使用 video-make-master 技能，为视频工程「${title || dir.split('/').pop()}」完成制作。`,
+    `工程目录：${dir}`,
+    '这个工程刚由视频工作台初始化（source.txt 与 assets.json 已就绪），台本还没写。',
+    '请按技能流程：读 source.txt → 写 keyinfo.md 与 script.json → 运行 vw check / build / snap / render，直到 out/final.mp4 生成；每一步简要说明结果。',
+  ].join('\n')
+}
+
+/** 已有会话时，让 Agent 接着把没做完的步骤跑完。 */
+function vwKickoffContinuePrompt(dir, title) {
+  return [
+    `继续用 video-make-master 技能推进视频工程「${title || dir.split('/').pop()}」。`,
+    `工程目录：${dir}`,
+    '先看一下工程里已有的文件（script.json / timeline.json / contact.jpg / review.json / out/final.mp4），把还没完成的步骤按技能流程跑完；每一步简要说明结果。',
+  ].join('\n')
 }
 
 /* ===== 10-api.js ===== */
@@ -983,6 +1105,8 @@ function FlowTab({
   onSkipSee,
   onInstallDeps,
   onOpenSettings,
+  sessionBusy,
+  onKickoffSession,
 }) {
   const steps = vwStepsFor(detail, modelAvailable)
   const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null, modelAvailable)
@@ -1057,6 +1181,7 @@ function FlowTab({
           h(Icon, { name: 'spark', size: 16 }),
           h('span', { className: 'vw-pending-text' }, T('flow.pending')),
           h(Btn, { variant: 'primary', size: 'sm', onClick: onGoScript }, T('flow.goScript')),
+          h(Btn, { size: 'sm', onClick: onKickoffSession, disabled: sessionBusy }, T('session.kickoff')),
         )
       : null,
     h('p', { className: 'vw-flow-hint' }, T('flow.hint')),
@@ -1289,6 +1414,11 @@ function ProjectDetail({
   onSkipSee,
   onInstallDeps,
   onOpenSettings,
+  hasSession,
+  sessionBusy,
+  onOpenSession,
+  onKickoffSession,
+  onFreshSession,
 }) {
   const projectJob = job && job.projectDir === detail.dir ? job : null
   const modelAvailable = state?.engine?.model !== false
@@ -1315,6 +1445,9 @@ function ProjectDetail({
       h(
         'div',
         { className: 'vw-head-actions' },
+        hasSession
+          ? h(Btn, { size: 'sm', onClick: onOpenSession, disabled: sessionBusy }, h(Icon, { name: 'terminal', size: 13 }), h('span', null, T('session.open')))
+          : h(Btn, { size: 'sm', onClick: onKickoffSession, disabled: sessionBusy }, h(Icon, { name: 'terminal', size: 13 }), h('span', null, T('session.create'))),
         h(IconBtn, { icon: 'refresh', title: T('head.refresh'), onClick: onRefresh }),
       ),
     ),
@@ -1369,6 +1502,8 @@ function ProjectDetail({
             onSkipSee,
             onInstallDeps,
             onOpenSettings,
+            sessionBusy,
+            onKickoffSession,
             state,
           })
         : tab === 'script'
@@ -1696,10 +1831,14 @@ function Workbench() {
   const [panel, setPanel] = useState(null)
   const [toast, setToast] = useState('')
   const [copied, setCopied] = useState(false)
+  const [sessionBusy, setSessionBusy] = useState(false)
+  const [, setSessionTick] = useState(0)
 
   const loadState = useCallback(async () => {
     try {
-      setState(await vwApi('state'))
+      const data = await vwApi('state')
+      vwDefaultBase = data.defaultBase || vwDefaultBase
+      setState(data)
       setLoadError('')
     } catch (err) {
       setLoadError(err.message)
@@ -1765,6 +1904,10 @@ function Workbench() {
             if (data.job.status === 'done' && data.job.projectDir) {
               setPanel(null)
               setSelectedDir(data.job.projectDir)
+              const name = data.job.projectDir.split('/').filter(Boolean).pop() || '视频工程'
+              vwEnsureProjectSession({ dir: data.job.projectDir, title: name, kickoff: null, open: false })
+                .then(() => setSessionTick((n) => n + 1))
+                .catch(() => {})
             } else if (data.job.status === 'failed') {
               setToast(T('new.failed', { message: vwLastLogLine(data.job.log) }))
             }
@@ -1869,6 +2012,27 @@ function Workbench() {
     }
   }, [])
 
+  const openProjectSession = useCallback(async (dir, title, opts = {}) => {
+    if (!dir) return
+    setSessionBusy(true)
+    try {
+      const map = vwSessionMap()
+      const fresh = opts.fresh === true
+      const exists = Boolean(map[dir]) && !fresh
+      if (fresh) {
+        delete map[dir]
+        vwSaveSessionMap(map)
+      }
+      const text = opts.kickoff ? (exists ? vwKickoffContinuePrompt(dir, title) : vwKickoffPrompt(dir, title)) : ''
+      await vwEnsureProjectSession({ dir, title, kickoff: text || null, open: true })
+      setSessionTick((n) => n + 1)
+    } catch (err) {
+      setToast(T('session.failed', { message: err.message }))
+    } finally {
+      setSessionBusy(false)
+    }
+  }, [])
+
   const installDeps = useCallback(async () => {
     try {
       const data = await vwApi('engine/deps', { method: 'POST', body: { confirm: true } })
@@ -1925,6 +2089,11 @@ function Workbench() {
             onSkipSee: setSkipSee,
             onInstallDeps: installDeps,
             onOpenSettings: () => setPanel('settings'),
+            hasSession: Boolean(vwSessionMap()[detail.dir]),
+            sessionBusy,
+            onOpenSession: () => openProjectSession(detail.dir, detail.title || detail.name, {}),
+            onKickoffSession: () => openProjectSession(detail.dir, detail.title || detail.name, { kickoff: true }),
+            onFreshSession: () => openProjectSession(detail.dir, detail.title || detail.name, { kickoff: true, fresh: true }),
           })
         : detailError
           ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))
@@ -1955,6 +2124,7 @@ function Workbench() {
 
 /** 客户端插件入口：注册字典、主面板页面和侧栏图标。 */
 function apply(ctx) {
+  vwCtx = ctx
   vwLocaleSvc = ctx.locale
   T = ctx.locale.bind(VW_NS)
   ctx.effect(() => vwRegisterDictionaries(ctx), 'video-workbench: dictionaries')
