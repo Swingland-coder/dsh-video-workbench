@@ -116,9 +116,15 @@ function vwStepDone(step, detail, results) {
   return false
 }
 
-/** 每个步骤的状态：done / failed / running / ready / pending。 */
-function vwStepStates(detail, results, job) {
+/** 当前可用的步骤：没有模型密钥时跳过视觉审查（see）。 */
+function vwStepsFor(detail, modelAvailable) {
   const steps = VW_STEPS[detail?.mode] || []
+  return modelAvailable === false ? steps.filter((step) => step.cmd !== 'see') : steps
+}
+
+/** 每个步骤的状态：done / failed / running / ready / pending。 */
+function vwStepStates(detail, results, job, modelAvailable) {
+  const steps = vwStepsFor(detail, modelAvailable)
   const dirResults = results?.[detail?.dir] || {}
   const states = []
   let nextFound = false

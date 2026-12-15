@@ -60,11 +60,25 @@ export function resolveEngine({ config, settings, env = process.env, workspaceCa
       dir,
       version: typeof manifest.version === 'string' ? manifest.version : null,
       deps: engineDepsInstalled(dir),
+      model: modelKeyAvailable(dir, env),
       tried,
       managed,
     }
   }
-  return { ok: false, source: null, dir: null, version: null, deps: false, tried, managed }
+  return { ok: false, source: null, dir: null, version: null, deps: false, model: false, tried, managed }
+}
+
+/** 引擎有没有可用的模型密钥（决定 annotate / see / footage / screens 能不能跑）。 */
+export function modelKeyAvailable(engineDir, env = process.env) {
+  if (typeof env.VW_API_KEY === 'string' && env.VW_API_KEY) return true
+  try {
+    const config = readJsonSafe(join(engineDir, 'config.json'), {})
+    const local = readJsonSafe(join(engineDir, 'config.local.json'), {})
+    const keyEnv = local?.llm?.apiKeyEnv || config?.llm?.apiKeyEnv
+    return Boolean(typeof keyEnv === 'string' && keyEnv && env[keyEnv])
+  } catch {
+    return false
+  }
 }
 
 /** 引擎可执行入口。 */

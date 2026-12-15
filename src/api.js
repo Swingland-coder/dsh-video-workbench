@@ -11,7 +11,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.2.5'
+export const VERSION = '0.2.6'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -270,6 +270,7 @@ async function stateRoute(state, res) {
       dir: engine.dir,
       version: engine.version,
       deps: engine.deps,
+      model: engine.model,
       managed: engine.managed,
       tried: engine.tried,
     },

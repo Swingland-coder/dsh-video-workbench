@@ -514,9 +514,15 @@ function vwStepDone(step, detail, results) {
   return false
 }
 
-/** 每个步骤的状态：done / failed / running / ready / pending。 */
-function vwStepStates(detail, results, job) {
+/** 当前可用的步骤：没有模型密钥时跳过视觉审查（see）。 */
+function vwStepsFor(detail, modelAvailable) {
   const steps = VW_STEPS[detail?.mode] || []
+  return modelAvailable === false ? steps.filter((step) => step.cmd !== 'see') : steps
+}
+
+/** 每个步骤的状态：done / failed / running / ready / pending。 */
+function vwStepStates(detail, results, job, modelAvailable) {
+  const steps = vwStepsFor(detail, modelAvailable)
   const dirResults = results?.[detail?.dir] || {}
   const states = []
   let nextFound = false
@@ -914,9 +920,9 @@ function StepCard({ step, index, state, disabled, onClick }) {
   )
 }
 
-function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onGoScript }) {
-  const steps = VW_STEPS[detail.mode] || []
-  const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null)
+function FlowTab({ detail, job, results, onRun, onCancel, onCopyLog, copied, onGoScript, modelAvailable }) {
+  const steps = vwStepsFor(detail, modelAvailable)
+  const states = vwStepStates(detail, results, job?.projectDir === detail.dir ? job : null, modelAvailable)
   const running = job?.status === 'running' && job.projectDir === detail.dir
   const nextIndex = states.findIndex((state) => state === 'ready')
   const logRef = useRef(null)
@@ -1158,6 +1164,7 @@ function OutputTab({ detail }) {
 
 function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCancel, onSave, onRefresh, onCopyLog, copied }) {
   const projectJob = job && job.projectDir === detail.dir ? job : null
+  const modelAvailable = state?.engine?.model !== false
   const unit = T(VW_UNIT_KEY[detail.mode] || 'unit.beats')
   return h(
     'div',
@@ -1223,6 +1230,7 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
             onCopyLog,
             copied,
             onGoScript: () => setTab('script'),
+            modelAvailable,
           })
         : tab === 'script'
           ? h(ScriptTab, { detail, onSave })
