@@ -224,6 +224,16 @@ function Workbench() {
     }
   }, [])
 
+  const installDeps = useCallback(async () => {
+    try {
+      const data = await vwApi('engine/deps', { method: 'POST', body: { confirm: true } })
+      if (data.job) setJob(data.job)
+      else await loadState()
+    } catch (err) {
+      setToast(err.message)
+    }
+  }, [loadState])
+
   if (!state) {
     return h(
       'div',
@@ -278,6 +288,7 @@ function Workbench() {
           onClose: () => setPanel(null),
           onDoctor: () => run('doctor', [], state.roots?.[0] || ''),
           onInstall: installEngine,
+          onInstallDeps: installDeps,
           job,
         })
       : null,

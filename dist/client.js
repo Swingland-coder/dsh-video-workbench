@@ -121,6 +121,9 @@ const VW_DICT = {
     'settings.close': '关闭',
     'settings.engineNow': '当前引擎',
     'settings.doctor': '环境体检',
+    'settings.installDeps': '安装依赖',
+    'settings.installLog': '安装日志',
+    'flow.depsBanner': '引擎缺依赖（Remotion / React），先到设置里点「安装依赖」。',
     'settings.install': '安装引擎',
     'settings.installHint': '还没找到引擎？可以从 GitHub 克隆一份并自动装好依赖。',
     'settings.installing': '安装引擎需要一点时间…',
@@ -134,6 +137,9 @@ const VW_DICT = {
     'settings.projectsDir': '生成位置',
     'settings.projectsDirHint': '新工程默认建在这个目录下；留空就用 DSH 自己的 video-projects 目录（$DSH_HOME/video-workbench/视频制作大师），不会写进代码仓。',
     'settings.projectsDirPh': '留空 = DSH 的固定文件夹「视频制作大师」',
+    'settings.npmRegistry': 'npm 源（可选）',
+    'settings.npmRegistryHint': '装引擎依赖时用。留空自动：公共源直接用，内网/私有源回退到 npmjs。',
+    'settings.npmRegistryPh': 'https://registry.npmjs.org/',
     'settings.doctorLog': '体检日志',
 
     'install.title': '安装引擎',
@@ -282,6 +288,9 @@ const VW_DICT = {
     'settings.close': 'Close',
     'settings.engineNow': 'Current engine',
     'settings.doctor': 'Check environment',
+    'settings.installDeps': 'Install dependencies',
+    'settings.installLog': 'Install log',
+    'flow.depsBanner': 'Engine dependencies (Remotion / React) are missing — install them in Settings.',
     'settings.install': 'Install engine',
     'settings.installHint': 'No engine yet? Clone one from GitHub with dependencies installed.',
     'settings.installing': 'Installing the engine takes a while…',
@@ -295,6 +304,9 @@ const VW_DICT = {
     'settings.projectsDir': 'Projects location',
     'settings.projectsDirHint': 'New projects go under this directory; leave empty to use DSH\'s own video-projects folder ($DSH_HOME/video-workbench/视频制作大师), never your code repo.',
     'settings.projectsDirPh': 'empty = DSH fixed folder "视频制作大师"',
+    'settings.npmRegistry': 'npm registry (optional)',
+    'settings.npmRegistryHint': 'Used when installing engine dependencies. Empty = auto: public registries as-is, private/internal registries fall back to npmjs.',
+    'settings.npmRegistryPh': 'https://registry.npmjs.org/',
     'settings.doctorLog': 'Check log',
 
     'install.title': 'Install engine',
@@ -1198,7 +1210,14 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
           h(Icon, { name: 'spark', size: 16 }),
           h('span', null, T('settings.noEngine')),
         )
-      : null,
+      : state.engine.deps === false
+        ? h(
+            'div',
+            { className: 'vw-banner' },
+            h(Icon, { name: 'spark', size: 16 }),
+            h('span', null, T('flow.depsBanner')),
+          )
+        : null,
     h(
       'div',
       { className: 'vw-tabs', role: 'tablist' },
@@ -1242,9 +1261,10 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
 /* ===== 50-panels.js ===== */
 /* 弹层：设置（引擎 / 扫描目录 / 环境体检 / 安装引擎）与新建工程。 */
 
-function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
+function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallDeps, job }) {
   const [engine, setEngine] = useState(state?.settings?.engine || '')
   const [projectsDir, setProjectsDir] = useState(state?.settings?.projectsDir || '')
+  const [npmRegistry, setNpmRegistry] = useState(state?.settings?.npmRegistry || '')
   const [roots, setRoots] = useState(state?.settings?.roots || [])
   const [rootInput, setRootInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -1252,6 +1272,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
   const [confirmInstall, setConfirmInstall] = useState(false)
   const current = state?.engine
   const doctor = job && job.cmd === 'doctor' ? job : null
+  const engineJob = job && job.cmd === 'engine' ? job : null
   const running = job?.status === 'running'
 
   const addRoot = () => {
@@ -1265,7 +1286,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
     setBusy(true)
     setMessage('')
     try {
-      await onSave({ engine, roots, projectsDir })
+      await onSave({ engine, roots, projectsDir, npmRegistry })
       setMessage(T('settings.saved'))
     } catch (err) {
       setMessage(err.message)
@@ -1307,6 +1328,11 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
     ),
     h(
       Field,
+      { label: T('settings.npmRegistry'), hint: T('settings.npmRegistryHint') },
+      h(Input, { value: npmRegistry, onChange: setNpmRegistry, placeholder: T('settings.npmRegistryPh') }),
+    ),
+    h(
+      Field,
       { label: T('settings.roots'), hint: T('settings.rootsHint') },
       h(
         'div',
@@ -1334,6 +1360,9 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
       { className: 'vw-row vw-setting-actions' },
       h(Btn, { variant: 'primary', onClick: save, disabled: busy }, T('settings.save')),
       h(Btn, { onClick: onDoctor, disabled: !current?.ok || running }, T('settings.doctor')),
+      current?.ok && !current.deps
+        ? h(Btn, { variant: 'primary', onClick: onInstallDeps, disabled: running }, T('settings.installDeps'))
+        : null,
       !current?.ok && !confirmInstall
         ? h(Btn, { onClick: () => setConfirmInstall(true), disabled: running }, T('settings.install'))
         : null,
@@ -1365,6 +1394,19 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
             h(Badge, { tone: doctor.status === 'done' ? 'ok' : doctor.status === 'failed' ? 'error' : 'idle' }, jobStatusText(doctor)),
           ),
           h('pre', { className: 'vw-log vw-log-sm' }, doctor.log || ''),
+        )
+      : null,
+    engineJob
+      ? h(
+          'div',
+          { className: 'vw-doctor' },
+          h(
+            'div',
+            { className: 'vw-doctor-head' },
+            h('span', { className: 'vw-setting-label' }, T('settings.installLog')),
+            h(Badge, { tone: engineJob.status === 'done' ? 'ok' : engineJob.status === 'failed' ? 'error' : 'idle' }, jobStatusText(engineJob)),
+          ),
+          h('pre', { className: 'vw-log vw-log-sm' }, engineJob.log || ''),
         )
       : null,
   )
@@ -1677,6 +1719,16 @@ function Workbench() {
     }
   }, [])
 
+  const installDeps = useCallback(async () => {
+    try {
+      const data = await vwApi('engine/deps', { method: 'POST', body: { confirm: true } })
+      if (data.job) setJob(data.job)
+      else await loadState()
+    } catch (err) {
+      setToast(err.message)
+    }
+  }, [loadState])
+
   if (!state) {
     return h(
       'div',
@@ -1731,6 +1783,7 @@ function Workbench() {
           onClose: () => setPanel(null),
           onDoctor: () => run('doctor', [], state.roots?.[0] || ''),
           onInstall: installEngine,
+          onInstallDeps: installDeps,
           job,
         })
       : null,

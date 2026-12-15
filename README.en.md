@@ -21,7 +21,7 @@ Requires DSH `>=0.2.1-rc.2 <0.3.0` and Node ≥ 20.
 
 ## Quick start
 
-1. **Install the engine.** Open the Video Workbench panel. The engine is auto-detected (a `video-make-master` inside a DSH workspace counts too); when none is found, open *Settings* (gear at the bottom left) → *Install engine*: it clones into `$DSH_HOME/video-workbench/engine`, then runs `npm install` and the asset download (a few hundred MB; needs `git` and `npm`). If you already have an engine, point the plugin at it under *Settings*.
+1. **Install the engine.** Open the Video Workbench panel. The engine is auto-detected (a `video-make-master` inside a DSH workspace counts too); when none is found, open *Settings* (gear at the bottom left) → *Install engine*: it clones into `$DSH_HOME/video-workbench/engine`, then runs `npm install` and the asset download (a few hundred MB; needs `git` and `npm`). If you already have an engine, point the plugin at it under *Settings*; when that directory lacks `node_modules`, an *Install dependencies* button appears there.
 2. **Pick a project.** The left column lists every directory under the scan roots that contains `script.json` / `cut.json` / `talk.json` / `demo.json`, newest first, each with a contact-sheet thumbnail and a mode badge. New projects default to `<projects location>/<name>` under the current DSH workspace — no manual folder picking needed.
 3. **Run the flow.** The Flow tab lays the mode's steps out as a step strip — done ones get a check, failures turn red; click any step to rerun it, or press *Next: …* to advance in order:
 
@@ -43,7 +43,7 @@ Requires DSH `>=0.2.1-rc.2 <0.3.0` and Node ≥ 20.
 - **Log** — live, copyable, cancellable (the whole process group, including ffmpeg / Remotion children, goes away); one job per project at a time.
 - **Script** — edit the marker file and save; invalid JSON is reported before saving.
 - **Output** — video preview over HTTP Range, cache-busted contact sheet, timeline summary, per-beat review issues.
-- **Settings** — engine status, engine directory, **projects location** (where new projects go by default), scan roots, environment check and one-click engine install (with confirmation).
+- **Settings** — engine status, engine directory, **projects location** (where new projects go by default), scan roots, environment check, one-click engine install and a **install engine dependencies** action (when an existing engine directory has no `node_modules`), plus an optional npm registry.
 - **New project** — just give a source file (PDF / Markdown / text, from any directory including `~/Downloads/...`); the project directory is auto-filled as `<projects location>/<project name>` and can be edited; the default projects location is the plugin's own folder `$DSH_HOME/video-workbench/视频制作大师` (never your code repo, unless you change it in Settings), configurable in Settings. A freshly initialised project shows up in the left rail right away as "needs script".
 
 ## Agent skill

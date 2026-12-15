@@ -378,7 +378,14 @@ function ProjectDetail({ detail, state, tab, setTab, job, results, onRun, onCanc
           h(Icon, { name: 'spark', size: 16 }),
           h('span', null, T('settings.noEngine')),
         )
-      : null,
+      : state.engine.deps === false
+        ? h(
+            'div',
+            { className: 'vw-banner' },
+            h(Icon, { name: 'spark', size: 16 }),
+            h('span', null, T('flow.depsBanner')),
+          )
+        : null,
     h(
       'div',
       { className: 'vw-tabs', role: 'tablist' },

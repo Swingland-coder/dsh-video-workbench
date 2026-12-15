@@ -1,6 +1,6 @@
 // Host 侧 HTTP 接口：/video-workbench/api/*。
 // 每个请求先走 DSH connection 的 Host/Origin + 浏览器凭证检查；拿不到该服务一律拒绝。
-import { existsSync, mkdirSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { homedir } from 'node:os'
@@ -11,7 +11,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.2.6'
+export const VERSION = '0.2.8'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -279,6 +279,7 @@ async function stateRoute(state, res) {
       engine: state.settings.engine || '',
       roots: state.settings.roots || [],
       projectsDir: state.settings.projectsDir || '',
+      npmRegistry: state.settings.npmRegistry || '',
     },
     defaultBase: state.defaultBase(),
     projects: result.projects,
@@ -302,6 +303,9 @@ async function settingsRoute(state, req, res) {
       if (!isEngineDir(dir)) throw fail(400, '这个目录不是 video-make-master 引擎（缺少 bin/vw.mjs）')
       patch.engine = dir
     }
+  }
+  if (typeof body.npmRegistry === 'string') {
+    patch.npmRegistry = body.npmRegistry.trim()
   }
   if (typeof body.projectsDir === 'string') {
     const value = body.projectsDir.trim()
@@ -406,6 +410,40 @@ async function fileRoute(state, req, res, url) {
   await streamFile(req, res, target)
 }
 
+/** 公共 npm registry 主机：用户配的是这些就用默认；私有/内网 registry 容易不可达，回退到公共 npmjs。 */
+const PUBLIC_NPM_HOSTS = ['registry.npmjs.org', 'registry.npmmirror.com', 'registry.yarnpkg.com']
+
+function npmRegistryArgs(state) {
+  const configured = typeof state.settings.npmRegistry === 'string' ? state.settings.npmRegistry.trim() : ''
+  if (configured) return ['--registry', configured]
+  let registry = ''
+  try {
+    const rc = readFileSync(join(homedir(), '.npmrc'), 'utf8')
+    const match = /^\s*registry\s*=\s*(.+)$/m.exec(rc)
+    if (match) registry = match[1].trim()
+  } catch {
+    /* 没读到家目录的 npmrc */
+  }
+  if (!registry) return []
+  try {
+    if (!PUBLIC_NPM_HOSTS.includes(new URL(registry).hostname)) return ['--registry', 'https://registry.npmjs.org/']
+  } catch {
+    /* registry 不是 URL 就交给 npm 自己处理 */
+  }
+  return []
+}
+
+/** 在某个引擎目录里装依赖并下载素材（安装引擎 / 补装依赖共用）。 */
+function depsSteps(state, engineDir, env) {
+  const tools = installTooling()
+  if (!tools.npm) throw fail(400, '需要 npm 才能安装引擎依赖')
+  const registry = npmRegistryArgs(state)
+  return [
+    { cmd: tools.npm, args: ['install', '--no-audit', '--no-fund', ...registry], cwd: engineDir, label: 'npm install', env },
+    { cmd: tools.npm, args: ['run', 'fetch-assets'], cwd: engineDir, label: 'npm run fetch-assets', env },
+  ]
+}
+
 async function engineInstallRoute(state, req, res) {
   const body = await readJson(req)
   if (!isObject(body) || body.confirm !== true) throw fail(400, '需要明确确认才会安装')
@@ -429,9 +467,29 @@ async function engineInstallRoute(state, req, res) {
           env,
         },
       ]
-  steps.push({ cmd: tools.npm, args: ['install', '--no-audit', '--no-fund'], cwd: managed, label: 'npm install', env })
-  steps.push({ cmd: tools.npm, args: ['run', 'fetch-assets'], cwd: managed, label: 'npm run fetch-assets', env })
-  const job = state.jobs.start({ title: 'install engine', steps, cwd: managed, projectDir: null })
+  steps.push(...depsSteps(state, managed, env))
+  const job = state.jobs.start({ title: 'install engine', cmd: 'engine', steps, cwd: managed, projectDir: null })
+  json(res, 200, { job })
+}
+
+/** 已经找到引擎但没装依赖时，补跑 npm install + fetch-assets。 */
+async function engineDepsRoute(state, req, res) {
+  const body = await readJson(req)
+  if (!isObject(body) || body.confirm !== true) throw fail(400, '需要明确确认才会安装依赖')
+  const engine = state.engine()
+  if (!engine.ok) throw fail(400, '还没有找到 video-make-master 引擎')
+  if (engine.deps) {
+    json(res, 200, { job: null, ok: true })
+    return
+  }
+  const env = childEnv(engine.dir)
+  const job = state.jobs.start({
+    title: 'install deps',
+    cmd: 'engine',
+    steps: depsSteps(state, engine.dir, env),
+    cwd: engine.dir,
+    projectDir: null,
+  })
   json(res, 200, { job })
 }
 
@@ -467,6 +525,7 @@ async function route(ctx, state, req, res, url) {
     if (area === 'run' && !rest.length) return runRoute(state, req, res)
     if (area === 'job' && rest.length === 1 && rest[0] === 'cancel') return jobCancelRoute(state, req, res)
     if (area === 'engine' && rest.length === 1 && rest[0] === 'install') return engineInstallRoute(state, req, res)
+    if (area === 'engine' && rest.length === 1 && rest[0] === 'deps') return engineDepsRoute(state, req, res)
     return notFound()
   }
   if (method === 'PUT') {

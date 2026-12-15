@@ -1,8 +1,9 @@
 /* 弹层：设置（引擎 / 扫描目录 / 环境体检 / 安装引擎）与新建工程。 */
 
-function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
+function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallDeps, job }) {
   const [engine, setEngine] = useState(state?.settings?.engine || '')
   const [projectsDir, setProjectsDir] = useState(state?.settings?.projectsDir || '')
+  const [npmRegistry, setNpmRegistry] = useState(state?.settings?.npmRegistry || '')
   const [roots, setRoots] = useState(state?.settings?.roots || [])
   const [rootInput, setRootInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -10,6 +11,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
   const [confirmInstall, setConfirmInstall] = useState(false)
   const current = state?.engine
   const doctor = job && job.cmd === 'doctor' ? job : null
+  const engineJob = job && job.cmd === 'engine' ? job : null
   const running = job?.status === 'running'
 
   const addRoot = () => {
@@ -23,7 +25,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
     setBusy(true)
     setMessage('')
     try {
-      await onSave({ engine, roots, projectsDir })
+      await onSave({ engine, roots, projectsDir, npmRegistry })
       setMessage(T('settings.saved'))
     } catch (err) {
       setMessage(err.message)
@@ -65,6 +67,11 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
     ),
     h(
       Field,
+      { label: T('settings.npmRegistry'), hint: T('settings.npmRegistryHint') },
+      h(Input, { value: npmRegistry, onChange: setNpmRegistry, placeholder: T('settings.npmRegistryPh') }),
+    ),
+    h(
+      Field,
       { label: T('settings.roots'), hint: T('settings.rootsHint') },
       h(
         'div',
@@ -92,6 +99,9 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
       { className: 'vw-row vw-setting-actions' },
       h(Btn, { variant: 'primary', onClick: save, disabled: busy }, T('settings.save')),
       h(Btn, { onClick: onDoctor, disabled: !current?.ok || running }, T('settings.doctor')),
+      current?.ok && !current.deps
+        ? h(Btn, { variant: 'primary', onClick: onInstallDeps, disabled: running }, T('settings.installDeps'))
+        : null,
       !current?.ok && !confirmInstall
         ? h(Btn, { onClick: () => setConfirmInstall(true), disabled: running }, T('settings.install'))
         : null,
@@ -123,6 +133,19 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, job }) {
             h(Badge, { tone: doctor.status === 'done' ? 'ok' : doctor.status === 'failed' ? 'error' : 'idle' }, jobStatusText(doctor)),
           ),
           h('pre', { className: 'vw-log vw-log-sm' }, doctor.log || ''),
+        )
+      : null,
+    engineJob
+      ? h(
+          'div',
+          { className: 'vw-doctor' },
+          h(
+            'div',
+            { className: 'vw-doctor-head' },
+            h('span', { className: 'vw-setting-label' }, T('settings.installLog')),
+            h(Badge, { tone: engineJob.status === 'done' ? 'ok' : engineJob.status === 'failed' ? 'error' : 'idle' }, jobStatusText(engineJob)),
+          ),
+          h('pre', { className: 'vw-log vw-log-sm' }, engineJob.log || ''),
         )
       : null,
   )
