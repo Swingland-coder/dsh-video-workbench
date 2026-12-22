@@ -219,7 +219,11 @@ body[data-ds-dark-theme] .vw-root {
 .vw-draft[open] summary svg:last-child { transform:rotate(180deg) }
 .vw-draft .vw-card { border:none; padding-top:0 }
 .vw-draft .vw-card-head { display:none }
-.vw-files,.vw-review { list-style:none; font-size:13px }
+.vw-files,.vw-review { display:flex; flex-direction:column; gap:6px; padding:10px 2px 2px; font-size:13px }
+.vw-review-empty { display:flex; flex-direction:column; gap:6px; padding:10px 2px 2px; font-size:13px }
+.vw-review-empty .vw-alert { margin:0 }
+.vw-review-empty .vw-hint { margin:0 }
+.vw-review { list-style:none; font-size:13px }
 .vw-files li,.vw-review li { padding:12px 0; overflow-wrap:anywhere }
 .vw-files li+li,.vw-review li+li { border-top:1px solid var(--vw-line) }
 .vw-files li { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }

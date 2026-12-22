@@ -223,6 +223,8 @@ function summarizeReview(review) {
   return {
     total: review.length,
     failed: items.filter((item) => item.ok === false).length,
+    // ok === null 表示这一拍没审出来（例如缺视觉模型密钥）：不能算「0 项有问题」。
+    errors: items.filter((item) => item.ok === null).length,
     items,
   }
 }

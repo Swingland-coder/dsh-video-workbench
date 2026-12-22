@@ -194,13 +194,19 @@ function OutputTab({detail:d,onGoFlow}) {
       h('span',{className:'vw-hint'},vwFormatBytes(d.draft.bytes)),h(Icon,{name:'down'})),video('draft')):null,
     sheet?section('contact',h(IconBtn,{icon:'expand',title:T('output.enlarge'),onClick:()=>setZoom(true)}),
       h('button',{className:'vw-sheet','aria-label':T('output.enlarge'),onClick:()=>setZoom(true)},sheet)):null,
-    review?section('review',h('span',{className:review.failed?'vw-warn':'vw-ok'},T('output.reviewSummary',review)),
-      h('ul',{className:'vw-review'},review.items.map((item,i)=>h('li',{key:i},
-        h('div',{className:'vw-row'},h('strong',null,item.id||'—'),
-          h(Badge,{tone:item.ok===true?'ok':item.ok===false?'warn':'error'},T(item.ok===true?'output.reviewOk':item.ok===false?'output.reviewFail':'output.reviewError')),
-          item.score!=null?h('span',{className:'vw-hint'},T('output.score',item)):null),
-        item.error?h('p',{className:'vw-alert'},item.error):null,
-        (item.issues||[]).map((issue,j)=>h('p',{key:j,className:'vw-issue'},'['+issue.kind+'] '+issue.detail)))))):null,
+    review?section('review',
+      review.errors&&review.errors===review.total
+        ? h('span',{className:'vw-warn'},T('output.reviewSummaryErr',review))
+        : h('span',{className:review.failed||review.errors?'vw-warn':'vw-ok'},T(review.errors?'output.reviewSummaryErr':'output.reviewSummary',review)),
+      review.errors&&review.errors===review.total
+        ? h('div',{className:'vw-review-empty'},h(Icon,{name:'warn',size:17}),h('p',{className:'vw-alert'},T('output.reviewAllFailed',{total:review.total})),
+            h('p',{className:'vw-hint'},review.items[0]?.error||''),h('p',{className:'vw-hint'},T('output.reviewConfigureHint')))
+        : h('ul',{className:'vw-review'},review.items.map((item,i)=>h('li',{key:i},
+            h('div',{className:'vw-row'},h('strong',null,item.id||'—'),
+              h(Badge,{tone:item.ok===true?'ok':item.ok===false?'warn':'error'},T(item.ok===true?'output.reviewOk':item.ok===false?'output.reviewFail':'output.reviewError')),
+              item.score!=null?h('span',{className:'vw-hint'},T('output.score',item)):null),
+            item.error?h('p',{className:'vw-alert'},item.error):null,
+            (item.issues||[]).map((issue,j)=>h('p',{key:j,className:'vw-issue'},'['+issue.kind+'] '+issue.detail)))))):null,
     section('files',null,h('ul',{className:'vw-files'},files.map(file=>h('li',{key:file.name},
       h('code',null,file.name),h('span',{className:'vw-hint'},vwFormatBytes(file.bytes)+' · '+vwFormatTime(file.mtime)))))),
     zoom?h(Modal,{title:T('output.contact'),width:'1160px',onClose:()=>setZoom(false)},sheet):null)

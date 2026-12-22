@@ -11,7 +11,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.4.1'
+export const VERSION = '0.4.2'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000

@@ -147,6 +147,9 @@ const VW_DICT = {
     'output.files': '文件',
     'output.seconds': '{seconds}s · {fps}fps · {width}×{height}',
     'output.reviewSummary': '{total} 项，{failed} 项有问题',
+    'output.reviewSummaryErr': '{total} 项，{failed} 项有问题，{errors} 项审查失败',
+    'output.reviewAllFailed': '视觉审查没有跑成功（共 {total} 项）',
+    'output.reviewConfigureHint': '在设置里配置视觉模型后重跑「视觉审查」，或在流程页跳过它。',
     'output.reviewOk': '通过',
     'output.reviewFail': '有问题',
     'output.reviewError': '审查失败',
@@ -386,6 +389,9 @@ const VW_DICT = {
     'output.files': 'Files',
     'output.seconds': '{seconds}s · {fps}fps · {width}×{height}',
     'output.reviewSummary': '{total} reviewed, {failed} with issues',
+    'output.reviewSummaryErr': '{total} reviewed, {failed} with issues, {errors} failed',
+    'output.reviewAllFailed': 'The visual review could not run ({total} items)',
+    'output.reviewConfigureHint': 'Configure a vision model in Settings and rerun the visual review, or skip it on the Flow tab.',
     'output.reviewOk': 'pass',
     'output.reviewFail': 'issues',
     'output.reviewError': 'review failed',
@@ -773,7 +779,7 @@ function vwStepDone(step, detail, results) {
   const dirResults = results?.[detail?.dir] || {}
   if (step.probe === 'timeline') return !!detail?.timeline
   if (step.probe === 'contact') return !!detail?.contactMtime
-  if (step.probe === 'review') return !!detail?.reviewMtime
+  if (step.probe === 'review') return !!detail?.reviewMtime && (detail?.review?.errors || 0) === 0
   if (step.probe === 'final') return !!detail?.final
   if (step.probe === 'draft') return !!detail?.draft
   const last = dirResults[step.cmd]
@@ -799,8 +805,9 @@ function vwStepStates(detail, results, job, modelAvailable) {
     const done = vwStepDone(step, detail, results)
     const last = dirResults[step.cmd]
     const running = job?.status === 'running' && job.projectDir === detail?.dir && job.cmd === step.cmd
+    const reviewFailed = step.probe === 'review' && !!detail?.review && (detail.review.errors || 0) > 0
     if (running) { states.push('running'); nextFound = true }
-    else if ((job?.cmd === step.cmd && job.status === 'failed') ||
+    else if (reviewFailed || (job?.cmd === step.cmd && job.status === 'failed') ||
       (last?.code != null && last.code !== 0 && !(job?.cmd === step.cmd && job.status === 'done'))) {
       states.push('failed')
       nextFound = true
@@ -1358,13 +1365,19 @@ function OutputTab({detail:d,onGoFlow}) {
       h('span',{className:'vw-hint'},vwFormatBytes(d.draft.bytes)),h(Icon,{name:'down'})),video('draft')):null,
     sheet?section('contact',h(IconBtn,{icon:'expand',title:T('output.enlarge'),onClick:()=>setZoom(true)}),
       h('button',{className:'vw-sheet','aria-label':T('output.enlarge'),onClick:()=>setZoom(true)},sheet)):null,
-    review?section('review',h('span',{className:review.failed?'vw-warn':'vw-ok'},T('output.reviewSummary',review)),
-      h('ul',{className:'vw-review'},review.items.map((item,i)=>h('li',{key:i},
-        h('div',{className:'vw-row'},h('strong',null,item.id||'—'),
-          h(Badge,{tone:item.ok===true?'ok':item.ok===false?'warn':'error'},T(item.ok===true?'output.reviewOk':item.ok===false?'output.reviewFail':'output.reviewError')),
-          item.score!=null?h('span',{className:'vw-hint'},T('output.score',item)):null),
-        item.error?h('p',{className:'vw-alert'},item.error):null,
-        (item.issues||[]).map((issue,j)=>h('p',{key:j,className:'vw-issue'},'['+issue.kind+'] '+issue.detail)))))):null,
+    review?section('review',
+      review.errors&&review.errors===review.total
+        ? h('span',{className:'vw-warn'},T('output.reviewSummaryErr',review))
+        : h('span',{className:review.failed||review.errors?'vw-warn':'vw-ok'},T(review.errors?'output.reviewSummaryErr':'output.reviewSummary',review)),
+      review.errors&&review.errors===review.total
+        ? h('div',{className:'vw-review-empty'},h(Icon,{name:'warn',size:17}),h('p',{className:'vw-alert'},T('output.reviewAllFailed',{total:review.total})),
+            h('p',{className:'vw-hint'},review.items[0]?.error||''),h('p',{className:'vw-hint'},T('output.reviewConfigureHint')))
+        : h('ul',{className:'vw-review'},review.items.map((item,i)=>h('li',{key:i},
+            h('div',{className:'vw-row'},h('strong',null,item.id||'—'),
+              h(Badge,{tone:item.ok===true?'ok':item.ok===false?'warn':'error'},T(item.ok===true?'output.reviewOk':item.ok===false?'output.reviewFail':'output.reviewError')),
+              item.score!=null?h('span',{className:'vw-hint'},T('output.score',item)):null),
+            item.error?h('p',{className:'vw-alert'},item.error):null,
+            (item.issues||[]).map((issue,j)=>h('p',{key:j,className:'vw-issue'},'['+issue.kind+'] '+issue.detail)))))):null,
     section('files',null,h('ul',{className:'vw-files'},files.map(file=>h('li',{key:file.name},
       h('code',null,file.name),h('span',{className:'vw-hint'},vwFormatBytes(file.bytes)+' · '+vwFormatTime(file.mtime)))))),
     zoom?h(Modal,{title:T('output.contact'),width:'1160px',onClose:()=>setZoom(false)},sheet):null)
@@ -2320,7 +2333,11 @@ body[data-ds-dark-theme] .vw-root {
 .vw-draft[open] summary svg:last-child { transform:rotate(180deg) }
 .vw-draft .vw-card { border:none; padding-top:0 }
 .vw-draft .vw-card-head { display:none }
-.vw-files,.vw-review { list-style:none; font-size:13px }
+.vw-files,.vw-review { display:flex; flex-direction:column; gap:6px; padding:10px 2px 2px; font-size:13px }
+.vw-review-empty { display:flex; flex-direction:column; gap:6px; padding:10px 2px 2px; font-size:13px }
+.vw-review-empty .vw-alert { margin:0 }
+.vw-review-empty .vw-hint { margin:0 }
+.vw-review { list-style:none; font-size:13px }
 .vw-files li,.vw-review li { padding:12px 0; overflow-wrap:anywhere }
 .vw-files li+li,.vw-review li+li { border-top:1px solid var(--vw-line) }
 .vw-files li { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }

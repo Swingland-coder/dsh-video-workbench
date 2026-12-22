@@ -107,7 +107,7 @@ function vwStepDone(step, detail, results) {
   const dirResults = results?.[detail?.dir] || {}
   if (step.probe === 'timeline') return !!detail?.timeline
   if (step.probe === 'contact') return !!detail?.contactMtime
-  if (step.probe === 'review') return !!detail?.reviewMtime
+  if (step.probe === 'review') return !!detail?.reviewMtime && (detail?.review?.errors || 0) === 0
   if (step.probe === 'final') return !!detail?.final
   if (step.probe === 'draft') return !!detail?.draft
   const last = dirResults[step.cmd]
@@ -133,8 +133,9 @@ function vwStepStates(detail, results, job, modelAvailable) {
     const done = vwStepDone(step, detail, results)
     const last = dirResults[step.cmd]
     const running = job?.status === 'running' && job.projectDir === detail?.dir && job.cmd === step.cmd
+    const reviewFailed = step.probe === 'review' && !!detail?.review && (detail.review.errors || 0) > 0
     if (running) { states.push('running'); nextFound = true }
-    else if ((job?.cmd === step.cmd && job.status === 'failed') ||
+    else if (reviewFailed || (job?.cmd === step.cmd && job.status === 'failed') ||
       (last?.code != null && last.code !== 0 && !(job?.cmd === step.cmd && job.status === 'done'))) {
       states.push('failed')
       nextFound = true

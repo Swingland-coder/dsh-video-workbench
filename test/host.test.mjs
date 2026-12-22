@@ -331,3 +331,21 @@ test('init 的源文件允许在工作区外，但必须存在；不存在时不
   assert.match(missing.json().error, /源文件不存在/)
   assert.equal(existsSync(missingTarget), false, '失败时不应该留下空目录')
 })
+
+test('review 里全部是审查失败（ok:null）时 errors 计入，不会被当成 0 项有问题', async () => {
+  const { readProjectDetail } = await import('../src/scan.js')
+  const { project } = await fixture()
+  await writeFile(
+    join(project, 'review.json'),
+    JSON.stringify([
+      { id: 'b01', ok: null, error: '没有找到 API 密钥' },
+      { id: 'b02', ok: null, error: '没有找到 API 密钥' },
+      { id: 'b03', ok: true, score: 0.9, issues: [] },
+      { id: 'b04', ok: false, score: 0.2, issues: [{ kind: 'layout', detail: '溢出' }] },
+    ]),
+  )
+  const detail = await readProjectDetail(project)
+  assert.equal(detail.review.total, 4)
+  assert.equal(detail.review.errors, 2)
+  assert.equal(detail.review.failed, 1)
+})
