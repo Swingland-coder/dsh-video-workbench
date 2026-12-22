@@ -118,7 +118,7 @@ function Modal({ title, children, onClose, width }) {
   )
 }
 
-/** 侧栏图标：胶片框 + 播放三角（沿用掬月纸风的蓝与暖黄）。 */
+/** 侧栏图标：黑白简笔画，跟宿主其它侧栏图标同一套线条（currentColor + 圆头描边）。 */
 function PanelIcon({ size, active }) {
   const px = size || 20
   return h(
@@ -126,15 +126,17 @@ function PanelIcon({ size, active }) {
     {
       width: px,
       height: px,
-      viewBox: '0 0 36 36',
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.6,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
       'aria-hidden': true,
       style: { display: 'block', opacity: active ? 1 : 0.92 },
     },
-    h('rect', { x: 4.5, y: 7.5, width: 27, height: 21, rx: 5, fill: '#176EA5' }),
-    h('path', { d: 'M15.4 13.2 L24.2 18 L15.4 22.8 Z', fill: '#F5F3E9' }),
-    h('rect', { x: 7.5, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#2A93DE' }),
-    h('rect', { x: 16, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#2A93DE' }),
-    h('rect', { x: 24.5, y: 4.5, width: 4, height: 4.5, rx: 1, fill: '#2A93DE' }),
+    h('rect', { x: 3.2, y: 5.2, width: 17.6, height: 13.6, rx: 2.4 }),
+    h('path', { d: 'M10.2 9.2l4.8 2.8-4.8 2.8z' }),
   )
 }
 

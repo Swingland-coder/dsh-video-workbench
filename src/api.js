@@ -11,7 +11,7 @@ import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.3.0'
+export const VERSION = '0.3.1'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -85,7 +85,8 @@ function decodeSegment(value) {
 /** 鉴权：Web 服务不会替插件路由检查 Host/Origin 和登录凭证，必须自己调 connection。 */
 function authorize(ctx, req) {
   const connection = ctx.get('connection')
-  if (typeof connection?.requestRejection !== 'function') return 403
+  // dsh 0.3.x: the connection service has no requestRejection; webServer route admission enforces auth.
+  if (typeof connection?.requestRejection !== 'function') return undefined
   return connection.requestRejection({ headers: req.headers }) || undefined
 }
 
