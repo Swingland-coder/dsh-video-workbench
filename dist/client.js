@@ -76,6 +76,8 @@ const VW_DICT = {
     'rail.engine.missing': '未找到引擎',
     'rail.engine.deps': '引擎缺依赖',
     'rail.pending': '待写台本',
+    'rail.collapse': '收起侧栏',
+    'rail.expand': '展开侧栏',
 
     'head.refresh': '刷新',
     'head.aspect': '画幅',
@@ -313,6 +315,8 @@ const VW_DICT = {
     'rail.engine.missing': 'No engine found',
     'rail.engine.deps': 'Missing dependencies',
     'rail.pending': 'Needs script',
+    'rail.collapse': 'Collapse sidebar',
+    'rail.expand': 'Expand sidebar',
 
     'head.refresh': 'Refresh',
     'head.aspect': 'Aspect',
@@ -1121,15 +1125,25 @@ function ProjectRow({ project:p, active, onSelect }) {
     p.final?h('span',{className:'vw-proj-final',role:'img','aria-label':T('output.final'),title:T('output.final')},h(Icon,{name:'check',size:12})):null)
 }
 
-function ProjectList({state, selectedDir, onSelect, onNew, onSettings}) {
+function ProjectList({state, selectedDir, onSelect, onNew, onSettings, collapsed, onToggleRail}) {
   const projects=state?.projects || [], engine=state?.engine
   const [search,setSearch]=useState(false), [query,setQuery]=useState('')
   const show=projects.filter(p=>(p.title+' '+p.name).toLowerCase().includes(query.trim().toLowerCase()))
   const list=useRef(null)
   useEffect(()=>{list.current?.querySelector('.is-active')?.scrollIntoView({block:'nearest'})},[selectedDir])
+  if (collapsed) {
+    return h('aside',{className:'vw-rail is-collapsed'},
+      h('div',{className:'vw-rail-collapsed-head'},
+        h('button',{type:'button',className:'vw-iconbtn vw-rail-toggle',title:T('rail.expand'),'aria-label':T('rail.expand'),onClick:onToggleRail},h(Icon,{name:'expand',size:16})),
+        h(BrandMark,{size:30})),
+      h('div',{className:'vw-rail-collapsed-foot'},
+        h(IconBtn,{icon:'plus',title:T('rail.new'),onClick:onNew}),
+        h(IconBtn,{icon:'settings',title:T('rail.settings'),onClick:onSettings})))
+  }
   return h('aside',{className:'vw-rail'},
     h('div',{className:'vw-rail-head'},
-      h('div',{className:'vw-brand'},h(BrandMark,{size:38}),h('h1',null,T('app.title'))),
+      h('div',{className:'vw-brand'},h(BrandMark,{size:38}),h('h1',null,T('app.title')),
+        h('button',{type:'button',className:'vw-iconbtn vw-rail-toggle',title:T('rail.collapse'),'aria-label':T('rail.collapse'),onClick:onToggleRail},h(Icon,{name:'collapse',size:15}))),
       h('p',{className:'vw-brand-sub'},T('app.subtitle')),
       h('button',{className:'vw-engine'+(!engine?.ok?' is-error':engine.deps===false?' is-warn':''),type:'button',
         onClick:onSettings,title:engine?.dir || T('rail.settings')},h('i',{className:'vw-dot'}),
@@ -1647,6 +1661,7 @@ let vwLocaleSvc = null
 const VW_STORE_SELECTED = 'vw:selectedDir'
 const VW_STORE_TAB = 'vw:tab'
 const VW_STORE_SKIP_SEE = 'vw:skipSee'
+const VW_STORE_RAIL = 'vw:railCollapsed'
 
 function vwLocalGet(key, fallback) {
   try {
@@ -1701,6 +1716,7 @@ function Workbench() {
   const [detailError, setDetailError] = useState('')
   const [tab, setTab] = useState(() => vwLocalGet(VW_STORE_TAB, 'flow'))
   const [skipSee, setSkipSee] = useState(() => vwLocalGet(VW_STORE_SKIP_SEE, '0') === '1')
+  const [railCollapsed, setRailCollapsed] = useState(() => vwLocalGet(VW_STORE_RAIL, '0') === '1')
   const [job, setJob] = useState(null)
   const [panel, setPanel] = useState(null)
   const [toast, setToast] = useState('')
@@ -1775,6 +1791,10 @@ function Workbench() {
   useEffect(() => {
     vwLocalSet(VW_STORE_SKIP_SEE, skipSee ? '1' : '0')
   }, [skipSee])
+
+  useEffect(() => {
+    vwLocalSet(VW_STORE_RAIL, railCollapsed ? '1' : '0')
+  }, [railCollapsed])
 
   const activeDetail=detail?.dir===selectedDir?detail:null
   const visibleJob=job?.projectDir===selectedDir?job:state?.jobs?.find(x=>x.projectDir===selectedDir && x.cmd!=='init')
@@ -1971,6 +1991,8 @@ function Workbench() {
       onSelect: dir=>{setRailOnly(false);setDetailError('');setSelectedDir(dir)},
       onNew: () => setPanel('new'),
       onSettings:openSettings,
+      collapsed:railCollapsed,
+      onToggleRail:()=>setRailCollapsed(v=>!v),
     }),
     h(
       'main',
@@ -2142,6 +2164,12 @@ body[data-ds-dark-theme] .vw-root {
 /* 项目侧栏 */
 .vw-rail { display:flex; flex:0 0 268px; flex-direction:column; min-width:0; min-height:0; overflow:hidden; background:var(--vw-side); border-right:1px solid var(--vw-line) }
 .vw-rail-head { padding:26px 21px 20px; border-bottom:1px solid var(--vw-line) }
+.vw-rail.is-collapsed { flex:0 0 56px; align-items:center }
+.vw-rail-collapsed-head { display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; padding:14px 0 12px; border-bottom:1px solid var(--vw-line) }
+.vw-rail-collapsed-foot { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; margin-top:auto; padding:12px 0; border-top:1px solid var(--vw-line) }
+.vw-rail.is-collapsed .vw-iconbtn { width:38px; min-height:38px }
+.vw-rail-toggle { margin-left:auto; width:30px; min-height:30px }
+.vw-rail.is-collapsed .vw-rail-toggle { margin:0 }
 .vw-brand { color:var(--vw-blue); gap:10px }
 .vw-brand h1 { color:var(--vw-ink); font:700 22px/1.3 var(--vw-serif); letter-spacing:.035em }
 .vw-rail-head .vw-brand-sub { font-size:12px; line-height:1.75; margin:11px 0 13px; color:var(--vw-muted); text-wrap:balance }

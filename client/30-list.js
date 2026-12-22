@@ -15,15 +15,25 @@ function ProjectRow({ project:p, active, onSelect }) {
     p.final?h('span',{className:'vw-proj-final',role:'img','aria-label':T('output.final'),title:T('output.final')},h(Icon,{name:'check',size:12})):null)
 }
 
-function ProjectList({state, selectedDir, onSelect, onNew, onSettings}) {
+function ProjectList({state, selectedDir, onSelect, onNew, onSettings, collapsed, onToggleRail}) {
   const projects=state?.projects || [], engine=state?.engine
   const [search,setSearch]=useState(false), [query,setQuery]=useState('')
   const show=projects.filter(p=>(p.title+' '+p.name).toLowerCase().includes(query.trim().toLowerCase()))
   const list=useRef(null)
   useEffect(()=>{list.current?.querySelector('.is-active')?.scrollIntoView({block:'nearest'})},[selectedDir])
+  if (collapsed) {
+    return h('aside',{className:'vw-rail is-collapsed'},
+      h('div',{className:'vw-rail-collapsed-head'},
+        h('button',{type:'button',className:'vw-iconbtn vw-rail-toggle',title:T('rail.expand'),'aria-label':T('rail.expand'),onClick:onToggleRail},h(Icon,{name:'expand',size:16})),
+        h(BrandMark,{size:30})),
+      h('div',{className:'vw-rail-collapsed-foot'},
+        h(IconBtn,{icon:'plus',title:T('rail.new'),onClick:onNew}),
+        h(IconBtn,{icon:'settings',title:T('rail.settings'),onClick:onSettings})))
+  }
   return h('aside',{className:'vw-rail'},
     h('div',{className:'vw-rail-head'},
-      h('div',{className:'vw-brand'},h(BrandMark,{size:38}),h('h1',null,T('app.title'))),
+      h('div',{className:'vw-brand'},h(BrandMark,{size:38}),h('h1',null,T('app.title')),
+        h('button',{type:'button',className:'vw-iconbtn vw-rail-toggle',title:T('rail.collapse'),'aria-label':T('rail.collapse'),onClick:onToggleRail},h(Icon,{name:'collapse',size:15}))),
       h('p',{className:'vw-brand-sub'},T('app.subtitle')),
       h('button',{className:'vw-engine'+(!engine?.ok?' is-error':engine.deps===false?' is-warn':''),type:'button',
         onClick:onSettings,title:engine?.dir || T('rail.settings')},h('i',{className:'vw-dot'}),

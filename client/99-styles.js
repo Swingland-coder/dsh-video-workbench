@@ -63,6 +63,12 @@ body[data-ds-dark-theme] .vw-root {
 /* 项目侧栏 */
 .vw-rail { display:flex; flex:0 0 268px; flex-direction:column; min-width:0; min-height:0; overflow:hidden; background:var(--vw-side); border-right:1px solid var(--vw-line) }
 .vw-rail-head { padding:26px 21px 20px; border-bottom:1px solid var(--vw-line) }
+.vw-rail.is-collapsed { flex:0 0 56px; align-items:center }
+.vw-rail-collapsed-head { display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; padding:14px 0 12px; border-bottom:1px solid var(--vw-line) }
+.vw-rail-collapsed-foot { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; margin-top:auto; padding:12px 0; border-top:1px solid var(--vw-line) }
+.vw-rail.is-collapsed .vw-iconbtn { width:38px; min-height:38px }
+.vw-rail-toggle { margin-left:auto; width:30px; min-height:30px }
+.vw-rail.is-collapsed .vw-rail-toggle { margin:0 }
 .vw-brand { color:var(--vw-blue); gap:10px }
 .vw-brand h1 { color:var(--vw-ink); font:700 22px/1.3 var(--vw-serif); letter-spacing:.035em }
 .vw-rail-head .vw-brand-sub { font-size:12px; line-height:1.75; margin:11px 0 13px; color:var(--vw-muted); text-wrap:balance }

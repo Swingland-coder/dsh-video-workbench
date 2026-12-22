@@ -5,6 +5,7 @@ let vwLocaleSvc = null
 const VW_STORE_SELECTED = 'vw:selectedDir'
 const VW_STORE_TAB = 'vw:tab'
 const VW_STORE_SKIP_SEE = 'vw:skipSee'
+const VW_STORE_RAIL = 'vw:railCollapsed'
 
 function vwLocalGet(key, fallback) {
   try {
@@ -59,6 +60,7 @@ function Workbench() {
   const [detailError, setDetailError] = useState('')
   const [tab, setTab] = useState(() => vwLocalGet(VW_STORE_TAB, 'flow'))
   const [skipSee, setSkipSee] = useState(() => vwLocalGet(VW_STORE_SKIP_SEE, '0') === '1')
+  const [railCollapsed, setRailCollapsed] = useState(() => vwLocalGet(VW_STORE_RAIL, '0') === '1')
   const [job, setJob] = useState(null)
   const [panel, setPanel] = useState(null)
   const [toast, setToast] = useState('')
@@ -133,6 +135,10 @@ function Workbench() {
   useEffect(() => {
     vwLocalSet(VW_STORE_SKIP_SEE, skipSee ? '1' : '0')
   }, [skipSee])
+
+  useEffect(() => {
+    vwLocalSet(VW_STORE_RAIL, railCollapsed ? '1' : '0')
+  }, [railCollapsed])
 
   const activeDetail=detail?.dir===selectedDir?detail:null
   const visibleJob=job?.projectDir===selectedDir?job:state?.jobs?.find(x=>x.projectDir===selectedDir && x.cmd!=='init')
@@ -329,6 +335,8 @@ function Workbench() {
       onSelect: dir=>{setRailOnly(false);setDetailError('');setSelectedDir(dir)},
       onNew: () => setPanel('new'),
       onSettings:openSettings,
+      collapsed:railCollapsed,
+      onToggleRail:()=>setRailCollapsed(v=>!v),
     }),
     h(
       'main',

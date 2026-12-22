@@ -64,6 +64,8 @@ const VW_DICT = {
     'rail.engine.missing': '未找到引擎',
     'rail.engine.deps': '引擎缺依赖',
     'rail.pending': '待写台本',
+    'rail.collapse': '收起侧栏',
+    'rail.expand': '展开侧栏',
 
     'head.refresh': '刷新',
     'head.aspect': '画幅',
@@ -301,6 +303,8 @@ const VW_DICT = {
     'rail.engine.missing': 'No engine found',
     'rail.engine.deps': 'Missing dependencies',
     'rail.pending': 'Needs script',
+    'rail.collapse': 'Collapse sidebar',
+    'rail.expand': 'Expand sidebar',
 
     'head.refresh': 'Refresh',
     'head.aspect': 'Aspect',
