@@ -1,6 +1,6 @@
 /* 弹层：设置（引擎 / 扫描目录 / 环境体检 / 安装引擎）与新建工程。 */
 
-function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallDeps, job }) {
+function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallDeps, job, initialPage }) {
   const [engine, setEngine] = useState(state?.settings?.engine || '')
   const [projectsDir, setProjectsDir] = useState(state?.settings?.projectsDir || '')
   const [npmRegistry, setNpmRegistry] = useState(state?.settings?.npmRegistry || '')
@@ -14,11 +14,14 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [confirmInstall, setConfirmInstall] = useState(false)
+  const [page,setPage]=useState(initialPage||'general')
   const current = state?.engine
   const doctor = job && job.cmd === 'doctor' ? job : null
   const engineJob = job && job.cmd === 'engine' ? job : null
   const running = job?.status === 'running'
 
+  const jobLog=useRef(null)
+  useEffect(()=>{if(page==='logs'&&jobLog.current)jobLog.current.scrollTop=jobLog.current.scrollHeight},[page,job?.log])
   const addRoot = () => {
     const value = rootInput.trim()
     if (!value || roots.includes(value)) return
@@ -30,8 +33,8 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
     setBusy(true)
     setMessage('')
     try {
-      await onSave({ engine, roots, projectsDir, npmRegistry, model: { baseURL: modelBase, visionModel: modelName, apiKey: modelKey, clearKey } })
-      setMessage(T('settings.saved'))
+      await onSave({ engine, roots, projectsDir, npmRegistry, model: { baseURL: modelBase, visionModel: modelName, apiKey: clearKey ? '' : modelKey, clearKey } })
+      setModelKey(''); setClearKey(false); setMessage(T('settings.saved'))
     } catch (err) {
       setMessage(err.message)
     } finally {
@@ -60,6 +63,9 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
         ),
       ),
     ),
+    h('div',{className:'vw-switch'},['general','vision',...(doctor || engineJob || page==='logs'?['logs']:[])].map(id=>
+      h('button',{type:'button',key:id,'aria-pressed':page===id,onClick:()=>{setPage(id);setConfirmInstall(false)}},T('settings.'+id)))),
+    h('div',{className:'vw-fields',hidden:page!=='general'||confirmInstall},
     h(
       Field,
       { label: T('settings.engine'), hint: T('settings.engineHint') },
@@ -75,25 +81,6 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
       { label: T('settings.npmRegistry'), hint: T('settings.npmRegistryHint') },
       h(Input, { value: npmRegistry, onChange: setNpmRegistry, placeholder: T('settings.npmRegistryPh') }),
     ),
-    h(
-      Field,
-      { label: T('settings.model'), hint: T('settings.modelHint') },
-      h(Input, { value: modelBase, onChange: setModelBase, placeholder: 'https://api.openai.com/v1' }),
-    ),
-    h('div', { className: 'vw-row vw-row-2' },
-      h('span', { className: 'vw-field-label' }, T('settings.modelName')),
-      h(Input, { value: modelName, onChange: setModelName, placeholder: 'gpt-4o-mini' }),
-    ),
-    h('div', { className: 'vw-row vw-row-2' },
-      h('span', { className: 'vw-field-label' }, T('settings.modelKey')),
-      h(Input, { value: modelKey, onChange: setModelKey, placeholder: savedModel.hasKey ? T('settings.modelKeyPh') : 'sk-…', type: 'password' }),
-    ),
-    savedModel.hasKey
-      ? h('label', { className: 'vw-check' },
-          h('input', { type: 'checkbox', checked: clearKey, onChange: (event) => setClearKey(event.target.checked) }),
-          h('span', null, T('settings.modelClear')),
-        )
-      : null,
     h(
       Field,
       { label: T('settings.roots'), hint: T('settings.rootsHint') },
@@ -114,38 +101,19 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
       h(
         'div',
         { className: 'vw-row' },
-        h(Input, { value: rootInput, onChange: setRootInput, placeholder: T('settings.rootPh'), onEnter: addRoot }),
+        h(Input, { label:T('settings.roots'),value: rootInput, onChange: setRootInput, placeholder: T('settings.rootPh'), onEnter: addRoot }),
         h(Btn, { onClick: addRoot }, T('settings.addRoot')),
       ),
     ),
-    h(
-      'div',
-      { className: 'vw-row vw-setting-actions' },
-      h(Btn, { variant: 'primary', onClick: save, disabled: busy }, T('settings.save')),
-      h(Btn, { onClick: onDoctor, disabled: !current?.ok || running }, T('settings.doctor')),
-      current?.ok && !current.deps
-        ? h(Btn, { variant: 'primary', onClick: onInstallDeps, disabled: running }, T('settings.installDeps'))
-        : null,
-      !current?.ok && !confirmInstall
-        ? h(Btn, { onClick: () => setConfirmInstall(true), disabled: running }, T('settings.install'))
-        : null,
-      message ? h('span', { className: 'vw-hint' }, message) : null,
     ),
-    confirmInstall
-      ? h(
-          'div',
-          { className: 'vw-install' },
-          h('p', null, T('install.body')),
-          h(
-            'div',
-            { className: 'vw-row' },
-            h(Btn, { variant: 'primary', onClick: () => { setConfirmInstall(false); onInstall() } }, T('install.confirm')),
-            h(Btn, { onClick: () => setConfirmInstall(false) }, T('install.cancel')),
-          ),
-        )
-      : null,
-    !current?.ok && !confirmInstall ? h('p', { className: 'vw-hint' }, T('settings.installHint')) : null,
-    running && job?.title === 'install engine' ? h('p', { className: 'vw-hint' }, T('settings.installing')) : null,
+    h('div',{className:'vw-fields',hidden:page!=='vision'||confirmInstall},
+      h('p',{className:'vw-hint'},T('settings.modelHint')),
+      h(Field,{label:T('settings.modelBase')},h(Input,{value:modelBase,onChange:setModelBase,placeholder:'https://api.openai.com/v1'})),
+      h(Field,{label:T('settings.modelName')},h(Input,{value:modelName,onChange:setModelName,placeholder:'gpt-4o-mini'})),
+      h(Field,{label:T('settings.modelKey')},h(Input,{value:clearKey?'':modelKey,disabled:clearKey,onChange:setModelKey,placeholder:savedModel.hasKey&&!clearKey?T('settings.modelKeyPh'):'sk-…',type:'password'})),
+      savedModel.hasKey?h('label',{className:'vw-check'},h('input',{type:'checkbox',checked:clearKey,onChange:e=>setClearKey(e.target.checked)}),T('settings.modelClear')):null),
+    h('div',{className:'vw-fields',hidden:page!=='logs'||confirmInstall},
+    !doctor&&!engineJob?h('div',{className:'vw-terminal-placeholder'},running?T('misc.loading'):T('flow.empty')):null,
     doctor
       ? h(
           'div',
@@ -156,7 +124,7 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
             h('span', { className: 'vw-setting-label' }, T('settings.doctorLog')),
             h(Badge, { tone: doctor.status === 'done' ? 'ok' : doctor.status === 'failed' ? 'error' : 'idle' }, jobStatusText(doctor)),
           ),
-          h('pre', { className: 'vw-log vw-log-sm' }, doctor.log || ''),
+          h('pre', { className: 'vw-log vw-log-sm',ref:jobLog }, (doctor.log || '').slice(-12000)),
         )
       : null,
     engineJob
@@ -169,9 +137,33 @@ function SettingsPanel({ state, onSave, onClose, onDoctor, onInstall, onInstallD
             h('span', { className: 'vw-setting-label' }, T('settings.installLog')),
             h(Badge, { tone: engineJob.status === 'done' ? 'ok' : engineJob.status === 'failed' ? 'error' : 'idle' }, jobStatusText(engineJob)),
           ),
-          h('pre', { className: 'vw-log vw-log-sm' }, engineJob.log || ''),
+          h('pre', { className: 'vw-log vw-log-sm',ref:jobLog }, (engineJob.log || '').slice(-12000)),
         )
       : null,
+    ),
+    confirmInstall
+      ? h(
+          'div',
+          { className: 'vw-install' },
+          h('p', null, T('install.body')),
+          h(
+            'div',
+            { className: 'vw-row' },
+            h(Btn, { variant: 'primary', onClick: () => { setConfirmInstall(false); setPage('logs'); onInstall() } }, T('install.confirm')),
+            h(Btn, { onClick: () => setConfirmInstall(false) }, T('install.cancel')),
+          ),
+        )
+      : null,
+    !current?.ok && !confirmInstall ? h('p', { className: 'vw-hint' }, T('settings.installHint')) : null,
+    running && job?.title === 'install engine' ? h('p', { className: 'vw-hint' }, T('settings.installing')) : null,
+
+    !confirmInstall?h('div',{className:'vw-setting-actions vw-row'},
+      h(Btn,{onClick:()=>{setPage('logs');onDoctor()},disabled:!current?.ok||running},h(Icon,{name:'tune'}),T('settings.doctor')),
+      current?.ok && !current.deps?h(Btn,{onClick:()=>{setPage('logs');onInstallDeps()},disabled:running},T('settings.installDeps')):null,
+      !current?.ok?h(Btn,{onClick:()=>setConfirmInstall(true),disabled:running},T('settings.install')):null,
+      message?h('span',{role:'status',className:message===T('settings.saved')?'vw-ok':'vw-alert'},message):null,
+      h(Btn,{variant:'primary',onClick:save,disabled:busy},h(Icon,{name:'save'}),T(busy?'misc.saving':'settings.save'))):null,
+
   )
 }
 
@@ -191,7 +183,7 @@ function vwTimestamp() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
 }
 
-function NewProjectPanel({ base, onCreate, onClose, job }) {
+function NewProjectPanel({ base, onCreate, onClose, job, blocked, onSettings }) {
   const [source, setSource] = useState('')
   const [name, setName] = useState('')
   const [dir, setDir] = useState('')
@@ -204,7 +196,7 @@ function NewProjectPanel({ base, onCreate, onClose, job }) {
   const target = touched && dir.trim() ? dir.trim() : `${safeBase}/${autoName}`
 
   const create = async () => {
-    if (!source.trim() || !target) {
+    if (!source.trim() || !target || (touched&&!dir.trim())) {
       setMessage(T('new.required'))
       return
     }
@@ -224,19 +216,19 @@ function NewProjectPanel({ base, onCreate, onClose, job }) {
     { title: T('new.title'), onClose, width: '520px' },
     h(
       Field,
-      { label: T('new.source') },
+      { label: T('new.source')+'  ·  '+T('new.type'),hint:T('new.hint') },
       h(Input, { value: source, onChange: setSource, placeholder: T('new.sourcePh') }),
     ),
     h(
       Field,
-      { label: T('new.name'), hint: T('new.hint') },
+      { label: T('new.name') },
       h(Input, { value: name, onChange: setName, placeholder: autoName }),
     ),
     h(
       Field,
       { label: T('new.base'), hint: T('new.defaultHint', { base: safeBase || '—' }) },
       h(Input, {
-        value: target,
+        value: touched ? dir : target,
         onChange: (value) => {
           setTouched(true)
           setDir(value)
@@ -244,13 +236,10 @@ function NewProjectPanel({ base, onCreate, onClose, job }) {
         placeholder: `${safeBase}/…`,
       }),
     ),
-    h(
-      'div',
-      { className: 'vw-row' },
-      h(Btn, { variant: 'primary', onClick: create, disabled: busy || creating }, creating ? T('new.creating') : T('new.create')),
-      h(Btn, { onClick: onClose }, T('new.cancel')),
-      message ? h('span', { className: 'vw-alert' }, message) : null,
-    ),
-    h('p', { className: 'vw-hint' }, T('new.autoDir', { dir: target })),
-  )
+    h('p',{className:'vw-location'},h(Icon,{name:'folderOpen',size:18}),T('new.autoDir',{dir:target})),
+    blocked?h('div',{className:'vw-banner'},T('new.noEngine'),h(Btn,{onClick:onSettings},T('rail.settings'))):null,
+    h('div',{className:'vw-row vw-new-actions'},
+      message?h('span',{className:'vw-alert',role:'alert'},message):null,
+      h(Btn,{onClick:onClose},T('new.cancel')),
+      h(Btn,{variant:'primary',onClick:create,disabled:blocked||busy||creating},creating||busy?h(Spinner):h(Icon,{name:'plus'}),T(creating||busy?'new.creating':'new.create'))))
 }

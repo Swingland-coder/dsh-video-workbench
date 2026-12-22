@@ -38,6 +38,7 @@ function vwFileUrl(dir, path, stamp) {
 
 function vwFormatBytes(bytes) {
   if (!bytes) return ''
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB'
   const kb = Math.max(1, Math.round(bytes / 1024))
   return T('output.size', { n: kb })
 }
@@ -132,9 +133,12 @@ function vwStepStates(detail, results, job, modelAvailable) {
     const done = vwStepDone(step, detail, results)
     const last = dirResults[step.cmd]
     const running = job?.status === 'running' && job.projectDir === detail?.dir && job.cmd === step.cmd
-    if (running) states.push('running')
-    else if (done) states.push('done')
-    else if (last && last.code !== 0) states.push('failed')
+    if (running) { states.push('running'); nextFound = true }
+    else if ((job?.cmd === step.cmd && job.status === 'failed') ||
+      (last?.code != null && last.code !== 0 && !(job?.cmd === step.cmd && job.status === 'done'))) {
+      states.push('failed')
+      nextFound = true
+    } else if (done || (job?.cmd === step.cmd && job.status === 'done')) states.push('done')
     else if (!nextFound) {
       states.push('ready')
       nextFound = true

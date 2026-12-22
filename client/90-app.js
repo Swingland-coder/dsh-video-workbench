@@ -31,13 +31,13 @@ function vwLocalSet(key, value) {
   }
 }
 
-function EmptyState({ onNew }) {
+function EmptyState({ onNew, noProjects }) {
   return h(
     'div',
     { className: 'vw-empty' },
     h(BrandMark, { size: 44 }),
-    h('p', { className: 'vw-empty-title' }, T('misc.noProject')),
-    h('p', { className: 'vw-hint' }, T('misc.noProjectHint')),
+    h('p', { className: 'vw-empty-title' }, T(noProjects?'rail.empty.title':'misc.noProject')),
+    h('p', { className: 'vw-hint' }, T(noProjects?'rail.empty.hint':'misc.noProjectHint')),
     onNew
       ? h(Btn, { variant: 'primary', onClick: onNew }, h(Icon, { name: 'plus', size: 14 }), h('span', null, T('rail.new')))
       : null,
@@ -46,6 +46,12 @@ function EmptyState({ onNew }) {
 
 function Workbench() {
   useLocaleTick(vwLocaleSvc)
+  const drafts=useRef(new Map())
+  const [railOnly,setRailOnly]=useState(false)
+  const [starting,setStarting]=useState(false)
+  const [pollError,setPollError]=useState(false)
+  const [settingsPage,setSettingsPage]=useState('general')
+  const detailSeq=useRef(0), stateSeq=useRef(0), latestInit=useRef('')
   const [state, setState] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [selectedDir, setSelectedDir] = useState(() => vwLocalGet(VW_STORE_SELECTED, ''))
@@ -61,25 +67,39 @@ function Workbench() {
   const [, setSessionTick] = useState(0)
 
   const loadState = useCallback(async () => {
+    const request=++stateSeq.current
     try {
       const data = await vwApi('state')
+      if(request!==stateSeq.current)return
+      setJob(old=>old?.status==='running'?old:data.jobs?.find(j=>j.status==='running')||old||null)
+      if(data.engine?.model) setSkipSee(false)
       vwDefaultBase = data.defaultBase || vwDefaultBase
       setState(data)
+      if(latestInit.current&&data.projects.some(p=>p.dir===latestInit.current)){
+        setSelectedDir(latestInit.current)
+        latestInit.current=''
+      }
       setLoadError('')
+      return true
     } catch (err) {
-      setLoadError(err.message)
+      if(request===stateSeq.current)setLoadError(err.message)
     }
   }, [])
 
   const loadDetail = useCallback(async (dir) => {
+    const request=++detailSeq.current
     if (!dir) {
       setDetail(null)
       return
     }
     try {
-      setDetail(await vwApi('project?dir=' + encodeURIComponent(dir)))
+      const value=await vwApi('project?dir='+encodeURIComponent(dir))
+      if(request!==detailSeq.current)return
+      setDetail(value)
       setDetailError('')
+      return true
     } catch (err) {
+      if(request!==detailSeq.current)return
       setDetail(null)
       setDetailError(err.message)
     }
@@ -96,7 +116,8 @@ function Workbench() {
   // 自动选第一个工程；选中的工程消失时回退。
   useEffect(() => {
     const projects = state?.projects || []
-    if (!projects.length) return
+    if (!state) return
+    if (!projects.length) {setSelectedDir('');return}
     if (selectedDir && projects.some((project) => project.dir === selectedDir)) return
     setSelectedDir(projects[0].dir)
   }, [state, selectedDir])
@@ -113,6 +134,14 @@ function Workbench() {
     vwLocalSet(VW_STORE_SKIP_SEE, skipSee ? '1' : '0')
   }, [skipSee])
 
+  const activeDetail=detail?.dir===selectedDir?detail:null
+  const visibleJob=job?.projectDir===selectedDir?job:state?.jobs?.find(x=>x.projectDir===selectedDir && x.cmd!=='init')
+  // Host 的目录扫描有 2 秒缓存。短任务可能早于缓存过期，需要再读一次。
+  useEffect(()=>{
+    if(!job?.projectDir || job.status!=='done')return
+    const timer=setTimeout(loadState,2100)
+    return ()=>clearTimeout(timer)
+  },[job?.id,job?.status,loadState])
   const jobId = job?.id || ''
   const running = job?.status === 'running'
 
@@ -120,17 +149,23 @@ function Workbench() {
   useEffect(() => {
     if (!jobId || !running) return undefined
     let stopped = false
+    let polling=false
     const timer = setInterval(async () => {
+      if(polling)return
+      polling=true
       try {
         const data = await vwApi('job?id=' + encodeURIComponent(jobId))
         if (stopped) return
+        setPollError(false)
         setJob(data.job)
         if (data.job.status !== 'running') {
           if (data.job.cmd === 'init') {
             if (data.job.status === 'done' && data.job.projectDir) {
               setPanel(null)
-              setSelectedDir(data.job.projectDir)
-              const name = data.job.projectDir.split('/').filter(Boolean).pop() || '视频工程'
+              setTab('flow')
+              setRailOnly(false)
+              latestInit.current=data.job.projectDir
+              const name = data.job.projectDir.split('/').filter(Boolean).pop() || T('app.title')
               vwEnsureProjectSession({ dir: data.job.projectDir, title: name, kickoff: null, open: false })
                 .then(() => setSessionTick((n) => n + 1))
                 .catch(() => {})
@@ -139,11 +174,11 @@ function Workbench() {
             }
           }
           loadState()
-          loadDetail(selectedDir)
+          if(data.job.cmd!=='init')loadDetail(selectedDir)
         }
       } catch {
-        /* 下一轮再试 */
-      }
+        if(!stopped)setPollError(true)
+      } finally { polling=false }
     }, 800)
     return () => {
       stopped = true
@@ -165,37 +200,38 @@ function Workbench() {
 
   const run = useCallback(
     async (cmd, args = [], dir) => {
+      setStarting(true)
       const target = dir || selectedDir || state?.roots?.[0] || ''
       try {
         const data = await vwApi('run', { method: 'POST', body: { cmd, dir: target, args } })
         setJob(data.job)
-        setTab('flow')
-        setPanel(null)
+        if(cmd!=='doctor'){ setTab('flow');setPanel(null) }
       } catch (err) {
         setToast(err.message)
       }
+      finally { setStarting(false) }
     },
     [selectedDir, state],
   )
 
   const cancel = useCallback(async () => {
-    if (!job?.id) return
+    if (!visibleJob?.id) return
     try {
-      const data = await vwApi('job/cancel', { method: 'POST', body: { id: job.id } })
+      const data = await vwApi('job/cancel', { method: 'POST', body: { id: visibleJob.id } })
       setJob(data.job)
     } catch (err) {
       setToast(err.message)
     }
-  }, [job])
+  }, [visibleJob])
 
   const copyLog = useCallback(async () => {
     try {
-      await globalThis.navigator?.clipboard?.writeText(job?.log || '')
+      await globalThis.navigator.clipboard.writeText(visibleJob?.log || '')
       setCopied(true)
     } catch {
       setToast(T('toast.copyFailed'))
     }
-  }, [job])
+  }, [visibleJob])
 
   const saveScript = useCallback(
     async (text) => {
@@ -204,8 +240,10 @@ function Workbench() {
         setToast(T('script.saved'))
         await loadDetail(selectedDir)
         await loadState()
+        return true
       } catch (err) {
         setToast(err.message)
+        return false
       }
     },
     [selectedDir, detail, loadDetail, loadState],
@@ -222,11 +260,12 @@ function Workbench() {
   const createProject = useCallback(
     async (source, dir) => {
       const parent = dir.replace(/\/+$/, '').split('/').slice(0, -1).join('/') || '/'
-      const data = await vwApi('run', { method: 'POST', body: { cmd: 'init', dir: parent, args: [source, dir] } })
-      setJob(data.job)
-      await loadState()
+      try {
+        const data = await vwApi('run', { method: 'POST', body: { cmd: 'init', dir: parent, args: [source, dir] } })
+        setJob(data.job)
+      } catch(err) {setToast(T('new.failed',{message:err.message}));throw err}
     },
-    [loadState],
+    [],
   )
 
   const installEngine = useCallback(async () => {
@@ -269,65 +308,69 @@ function Workbench() {
     }
   }, [loadState])
 
+  const openSettings=(page)=>{setSettingsPage(['vision','logs'].includes(page)?page:'general');setPanel('settings')}
+  const loading=h('div',{className:'vw-loading',role:'status'},h(Spinner),T('misc.loading'))
+  const problem=(message,retry)=>h('div',{className:'vw-empty',role:'alert'},h(Icon,{name:'warn',size:28}),
+    h('p',{className:'vw-alert'},T('error.generic',{message})),h(Btn,{onClick:retry},T('error.refresh')))
   if (!state) {
     return h(
       'div',
       { className: 'vw-root' },
       h('style', null, VW_STYLES),
-      loadError
-        ? h('div', { className: 'vw-empty' }, T('error.generic', { message: loadError }))
-        : h('div', { className: 'vw-loading' }, h(Spinner), h('span', null, T('misc.loading'))),
-    )
+      loadError?problem(loadError,loadState):loading)
   }
-
   return h(
     'div',
-    { className: 'vw-root' },
+    { className:'vw-root'+(railOnly?' is-list':'') },
     h('style', null, VW_STYLES),
     h(ProjectList, {
       state,
       selectedDir,
-      onSelect: setSelectedDir,
+      onSelect: dir=>{setRailOnly(false);setDetailError('');setSelectedDir(dir)},
       onNew: () => setPanel('new'),
-      onSettings: () => setPanel('settings'),
+      onSettings:openSettings,
     }),
     h(
       'main',
       { className: 'vw-main' },
-      detail
+      activeDetail
         ? h(ProjectDetail, {
-            detail,
+            key:activeDetail.dir,
+            detail:activeDetail,
+            drafts:drafts.current,
+            onBack:()=>setRailOnly(true),
+            starting,
+            globalJob:job,
             state,
             tab,
             setTab,
-            job,
+            job:visibleJob,
             results: state.results,
             onRun: run,
             onCancel: cancel,
             onSave: saveScript,
             onRefresh: () => {
-              loadDetail(selectedDir)
-              loadState()
+              Promise.all([loadDetail(selectedDir),loadState()]).then(ok=>{if(ok.every(Boolean))setToast(T('misc.updated'))})
             },
             onCopyLog: copyLog,
             copied,
             skipSee,
             onSkipSee: setSkipSee,
             onInstallDeps: installDeps,
-            onOpenSettings: () => setPanel('settings'),
+            onOpenSettings:openSettings,
             hasSession: Boolean(vwSessionMap()[detail.dir]),
             sessionBusy,
             onOpenSession: () => openProjectSession(detail.dir, detail.title || detail.name, {}),
             onKickoffSession: () => openProjectSession(detail.dir, detail.title || detail.name, { kickoff: true }),
             onFreshSession: () => openProjectSession(detail.dir, detail.title || detail.name, { kickoff: true, fresh: true }),
           })
-        : detailError
-          ? h('div', { className: 'vw-empty' }, h('p', { className: 'vw-alert' }, detailError))
-          : h(EmptyState, { onNew: () => setPanel('new') }),
+        : selectedDir&&detailError?problem(detailError,()=>loadDetail(selectedDir)):
+        selectedDir?loading:h(EmptyState,{noProjects:!state.projects.length,onNew:()=>setPanel('new')}),
     ),
     panel === 'settings'
       ? h(SettingsPanel, {
           state,
+          initialPage:settingsPage,
           onSave: saveSettings,
           onClose: () => setPanel(null),
           onDoctor: () => run('doctor', [], state.roots?.[0] || ''),
@@ -339,12 +382,13 @@ function Workbench() {
     panel === 'new'
       ? h(NewProjectPanel, {
           base: state.defaultBase,
+          blocked:!state.engine?.ok, onSettings:openSettings,
           onCreate: createProject,
           onClose: () => setPanel(null),
           job,
         })
       : null,
-    toast ? h('div', { className: 'vw-toast' }, toast) : null,
+    toast||pollError||loadError?h('div',{className:'vw-toast',role:'status'},pollError?T('flow.logErr'):loadError||toast):null,
   )
 }
 

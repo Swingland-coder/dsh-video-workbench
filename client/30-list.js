@@ -1,121 +1,42 @@
-/* 左侧栏：品牌 + 引擎状态 + 工程列表 + 底部操作。 */
-
-function ProjectRow({ project, active, onSelect }) {
-  const unit = T(VW_UNIT_KEY[project.mode] || 'unit.beats')
-  return h(
-    'button',
-    {
-      type: 'button',
-      className: 'vw-proj' + (active ? ' is-active' : ''),
-      onClick: () => onSelect(project.dir),
-      title: project.dir,
-    },
-    h(
-      'span',
-      { className: 'vw-thumb' },
-      project.contactMtime
-        ? h('img', { src: vwFileUrl(project.dir, 'contact.jpg', project.contactMtime), alt: '' })
-        : h(Icon, { name: 'film', size: 16 }),
-    ),
-    h(
-      'span',
-      { className: 'vw-proj-main' },
-      h(
-        'span',
-        { className: 'vw-proj-title' },
-        project.title || project.name,
-      ),
-      h(
-        'span',
-        { className: 'vw-proj-meta' },
-        h('span', { className: 'vw-proj-mode' }, T(VW_MODE_KEY[project.mode] || project.mode)),
-        h('span', { className: 'vw-proj-sep' }, '·'),
-        h(
-          'span',
-          null,
-          project.pending ? T('rail.pending') : T('head.units', { n: project.count, unit }),
-        ),
-        project.final ? h('span', { className: 'vw-proj-final', title: T('output.final') }, h(Icon, { name: 'check', size: 11 })) : null,
-        project.scriptError ? h('span', { className: 'vw-proj-err', title: project.scriptError }, '!') : null,
-      ),
-    ),
-  )
+/* 工程导航。列表独立滚动，固定缩略图占位，避免状态轮询触发重新加载。 */
+function ProjectRow({ project:p, active, onSelect }) {
+  const unit = T(VW_UNIT_KEY[p.mode] || 'unit.beats')
+  const title=p.title || p.name
+  return h('button',{type:'button',className:'vw-proj'+(active?' is-active':''),
+    onClick:()=>onSelect(p.dir),'aria-current':active?'true':undefined,title:T('rail.title',{title,dir:p.dir})},
+    h('span',{className:'vw-thumb'},p.contactMtime
+      ? h('img',{src:vwFileUrl(p.dir,'contact.jpg',p.contactMtime),width:60,height:36,alt:'',loading:'lazy',decoding:'async',
+          onError:e=>{e.currentTarget.hidden=true},onLoad:e=>{e.currentTarget.hidden=false}}):null,
+      h(Icon,{name:'film',size:17})),
+    h('span',{className:'vw-proj-main'},h('span',{className:'vw-proj-title'},title),
+      h('span',{className:'vw-proj-meta'},p.pending ? T('rail.pending') :
+        T(VW_MODE_KEY[p.mode] || p.mode)+'  ·  '+T('head.units',{n:p.count,unit}))),
+    p.scriptError?h('span',{className:'vw-alert',role:'img','aria-label':p.scriptError,title:p.scriptError},h(Icon,{name:'warn'})):
+    p.final?h('span',{className:'vw-proj-final',role:'img','aria-label':T('output.final'),title:T('output.final')},h(Icon,{name:'check',size:12})):null)
 }
 
-function ProjectList({ state, selectedDir, onSelect, onNew, onSettings }) {
-  const projects = state?.projects ?? []
-  const engine = state?.engine
-  return h(
-    'aside',
-    { className: 'vw-rail' },
-    h(
-      'div',
-      { className: 'vw-rail-head' },
-      h(
-        'div',
-        { className: 'vw-brand' },
-        h('span', { className: 'vw-brand-mark' }, h(BrandMark, { size: 28 })),
-        h(
-          'div',
-          { className: 'vw-brand-text' },
-          h('h1', { className: 'vw-brand-title' }, T('app.title')),
-          h('p', { className: 'vw-brand-sub' }, T('app.subtitle')),
-        ),
-      ),
-      h(
-        'button',
-        {
-          type: 'button',
-          className: 'vw-engine' + (engine?.ok ? (engine.deps ? '' : ' is-warn') : ' is-error'),
-          onClick: onSettings,
-          title: engine?.ok ? engine.dir : (engine?.tried || []).map((item) => item.path).join('\n'),
-        },
-        h('i', { className: 'vw-dot' }),
-        h(
-          'span',
-          { className: 'vw-engine-text' },
-          engine?.ok
-            ? `${T('rail.engine.ok', { version: engine.version || '?' })}${engine.deps ? '' : ' · ' + T('rail.engine.deps')}`
-            : T('rail.engine.missing'),
-        ),
-      ),
-    ),
-    h(
-      'div',
-      { className: 'vw-rail-section' },
-      h('span', { className: 'vw-rail-label' }, T('rail.projects')),
-      h('span', { className: 'vw-rail-count' }, T('rail.count', { n: projects.length })),
-    ),
-    h(
-      'div',
-      { className: 'vw-proj-list' },
-      projects.length
-        ? projects.map((project) =>
-            h(ProjectRow, {
-              key: project.dir,
-              project,
-              active: project.dir === selectedDir,
-              onSelect,
-            }),
-          )
-        : h(
-            'div',
-            { className: 'vw-rail-empty' },
-            h(Icon, { name: 'film', size: 22 }),
-            h('p', { className: 'vw-rail-empty-title' }, T('rail.empty.title')),
-            h('p', { className: 'vw-rail-empty-hint' }, T('rail.empty.hint')),
-          ),
-    ),
-    h(
-      'div',
-      { className: 'vw-rail-foot' },
-      h(
-        Btn,
-        { variant: 'primary', onClick: onNew, title: T('rail.new') },
-        h(Icon, { name: 'plus', size: 14 }),
-        h('span', null, T('rail.new')),
-      ),
-      h(IconBtn, { icon: 'settings', title: T('rail.settings'), onClick: onSettings }),
-    ),
-  )
+function ProjectList({state, selectedDir, onSelect, onNew, onSettings}) {
+  const projects=state?.projects || [], engine=state?.engine
+  const [search,setSearch]=useState(false), [query,setQuery]=useState('')
+  const show=projects.filter(p=>(p.title+' '+p.name).toLowerCase().includes(query.trim().toLowerCase()))
+  const list=useRef(null)
+  useEffect(()=>{list.current?.querySelector('.is-active')?.scrollIntoView({block:'nearest'})},[selectedDir])
+  return h('aside',{className:'vw-rail'},
+    h('div',{className:'vw-rail-head'},
+      h('div',{className:'vw-brand'},h(BrandMark,{size:38}),h('h1',null,T('app.title'))),
+      h('p',{className:'vw-brand-sub'},T('app.subtitle')),
+      h('button',{className:'vw-engine'+(!engine?.ok?' is-error':engine.deps===false?' is-warn':''),type:'button',
+        onClick:onSettings,title:engine?.dir || T('rail.settings')},h('i',{className:'vw-dot'}),
+        engine?.ok?T('rail.engine.ok',{version:engine.version||'?'})+(engine.deps===false?' · '+T('rail.engine.deps'):''):T('rail.engine.missing'),
+        h(Icon,{name:'chevron',size:13}))),
+    h('div',{className:'vw-rail-section'},
+      search?h('input',{className:'vw-input',autoFocus:true,'aria-label':T('rail.search'),placeholder:T('rail.search'),value:query,
+        onChange:e=>setQuery(e.target.value),onKeyDown:e=>{if(e.key==='Escape'){setQuery('');setSearch(false)}}}):
+        h(React.Fragment,null,h('strong',null,T('rail.projects')),h('span',{className:'vw-rail-count'},projects.length)),
+      h(IconBtn,{icon:search?'close':'search',title:T(search?'misc.close':'rail.search'),onClick:()=>{setSearch(!search);setQuery('')}})),
+    h('div',{className:'vw-proj-list',ref:list},show.length?show.map(p=>h(ProjectRow,{key:p.dir,project:p,active:p.dir===selectedDir,onSelect})):
+      h('div',{className:'vw-rail-empty'},h(Icon,{name:'film',size:24}),h('strong',null,T(query?'rail.none':'rail.empty.title')),query?null:h('p',null,T('rail.empty.hint')))),
+    h('div',{className:'vw-rail-foot'},
+      h(Btn,{variant:'primary',onClick:onNew},h(Icon,{name:'plus',size:18}),T('rail.new')),
+      h(IconBtn,{icon:'settings',title:T('rail.settings'),onClick:onSettings})))
 }

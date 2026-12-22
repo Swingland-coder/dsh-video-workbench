@@ -2,6 +2,24 @@
 
 /** 线性图标（stroke currentColor）。 */
 const VW_ICON_PATHS = {
+  search: 'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0zm-2 5.5 5 5',
+  flow: 'M3 4h6v5H3zM15 15h6v5h-6zM6 9v6q0 2.5 2.5 2.5H15M9 6.5h9m-3-3 3 3-3 3',
+  script: 'M5 3h9l5 5v13H5zM14 3v6h5M9 12h6m-6 4h5',
+  output: 'M5 3h14M3 7h18v14H3zM10 11l5 3-5 3z',
+  chat: 'M7 18H5q-2 0-2-2V6q0-2 2-2h14q2 0 2 2v10q0 2-2 2h-7l-5 3v-3zM8 9h8m-8 4h5',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0zM12 7v5l3 2',
+  expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
+  collapse: 'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4',
+  code: 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  aspect: 'M3 5h18v14H3z',
+  warn: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0zM12 7v6m0 3v.3',
+  right: 'M4 12h16m-6-6 6 6-6 6',
+  back: 'M20 12H4m6-6-6 6 6 6',
+  save: 'M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6',
+  down: 'M6 9l6 6 6-6',
+  lines: 'M4 6h16M4 12h16M4 18h12',
+  tune: 'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',
+  folderOpen: 'M3 18V5h6l2 2h9v3M3 19l3-8h16l-3 8Z',
   refresh: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5',
   plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -32,7 +50,7 @@ function Icon({ name, size }) {
       viewBox: '0 0 24 24',
       fill: filled ? 'currentColor' : 'none',
       stroke: filled ? 'none' : 'currentColor',
-      strokeWidth: 1.7,
+      strokeWidth: 1.6,
       strokeLinecap: 'round',
       strokeLinejoin: 'round',
       'aria-hidden': true,
@@ -69,15 +87,17 @@ function Badge({ children, tone }) {
 }
 
 function Spinner() {
-  return h('i', { className: 'vw-spinner' })
+  return h('i', { className: 'vw-spinner', 'aria-hidden': true })
 }
 
-function Input({ value, onChange, placeholder, type, onEnter }) {
+function Input({ value, onChange, placeholder, type, onEnter, disabled, label }) {
   return h('input', {
     className: 'vw-input',
     type: type || 'text',
     value,
-    placeholder,
+    placeholder, disabled,
+    'aria-label': label,
+    autoComplete: type === 'password' ? 'new-password' : 'off',
     onChange: (event) => onChange(event.target.value),
     onKeyDown: (event) => {
       if (event.key === 'Enter' && onEnter) onEnter()
@@ -96,6 +116,22 @@ function Field({ label, hint, children }) {
 }
 
 function Modal({ title, children, onClose, width }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const prev = document.activeElement
+    const modal = ref.current
+    const field = [...modal.querySelectorAll('input:enabled')].find(el => el.getClientRects().length)
+    ;(field || modal.querySelector('button'))?.focus({preventScroll:true})
+    return () => prev?.focus?.({preventScroll:true})
+  }, [])
+  const keys = e => {
+    if(e.key === 'Escape') { e.stopPropagation(); onClose() }
+    if(e.key !== 'Tab') return
+    const els = [...ref.current.querySelectorAll('button:enabled, input:enabled, [tabindex="0"]')].filter(el => el.getClientRects().length)
+    const first = els[0], last = els.at(-1)
+    if(e.shiftKey && e.target === first) { e.preventDefault(); last?.focus() }
+    if(!e.shiftKey && e.target === last) { e.preventDefault(); first?.focus() }
+  }
   return h(
     'div',
     {
@@ -106,7 +142,7 @@ function Modal({ title, children, onClose, width }) {
     },
     h(
       'div',
-      { className: 'vw-modal', style: width ? { width } : undefined, role: 'dialog', 'aria-label': title },
+      { className: 'vw-modal', style: width ? { width } : undefined, role: 'dialog', 'aria-label': title, 'aria-modal': true, ref, onKeyDown: keys },
       h(
         'div',
         { className: 'vw-modal-head' },
@@ -141,13 +177,10 @@ function PanelIcon({ size, active }) {
 }
 
 /** 品牌山月标：工作台左上角与空状态共用。 */
-function BrandMark({ size }) {
-  const px = size || 28
-  return h(
-    'svg',
-    { width: px, height: px, viewBox: '0 0 32 32', 'aria-hidden': true, style: { display: 'block' } },
-    h('circle', { cx: 22, cy: 10, r: 6, fill: '#E3EFF4' }),
-    h('path', { d: 'M3 27 L12 13 L18 21 L22 16 L29 27 Z', fill: '#176EA5' }),
-    h('path', { d: 'M3 27 H29', stroke: '#D6DCD6', strokeWidth: 1.2 }),
-  )
+function BrandMark({ size = 38 }) {
+  return h('svg', { width:size, height:size, viewBox:'0 0 44 44', fill:'currentColor', 'aria-hidden':true },
+    h('circle',{cx:22,cy:22,r:20,fill:'none',stroke:'currentColor',strokeWidth:1.5}),
+    h('circle',{cx:27.5,cy:13,r:5,fill:'var(--vw-sun, #da794e)'}),
+    h('path',{d:'M3 25 15 10 25 23 31 16 41 26 31 23 24 27 15 16 10 24 15 20 22 28 13 25 5 29Z'}),
+    h('path',{d:'M5 30Q14 26 23 29T39 29M9 34Q15 31 23 33T35 33M15 37Q19 35 26 37',fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round'}))
 }
