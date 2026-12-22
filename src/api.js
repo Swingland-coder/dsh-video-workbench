@@ -5,13 +5,14 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { homedir } from 'node:os'
 import { ENGINE_REPO, childEnv, engineEntry, installTooling, isEngineDir, resolveEngine } from './engine.js'
+import { resolveDshModel } from './dsh-model.js'
 import { isPreviewable, streamFile } from './files.js'
 import { Jobs } from './jobs.js'
 import { EDITABLE_FILES, readProjectDetail, scanProjects } from './scan.js'
 import { renderSkillBody, skillSummary } from './skill.js'
 import { fail, isUnder, readJsonSafe, realpathDeep, resolveInsideRoots, workbenchHome } from './util.js'
 
-export const VERSION = '0.4.2'
+export const VERSION = '0.5.0'
 
 const PREFIX = '/video-workbench'
 const MAX_BODY = 8_000_000
@@ -120,11 +121,30 @@ export function createState(ctx, config = {}) {
       },
     }),
     scanCache: null,
+    // 当前 DSH 的模型配置（视觉模型的默认值），在 state / run 时刷新。
+    dshModel: null,
+
+    async refreshDshModel() {
+      state.dshModel = await resolveDshModel(ctx, process.env)
+      return state.dshModel
+    },
+
+    /** 引擎用的模型配置：插件设置里显式填的字段优先，其余跟随 DSH 当前配置。 */
+    modelConfig() {
+      const explicit = isObject(state.settings.model) ? state.settings.model : {}
+      const dsh = state.dshModel && state.dshModel.available ? state.dshModel : null
+      const pick = (a, b) => (typeof a === 'string' && a.trim() ? a.trim() : b || '')
+      return {
+        apiKey: pick(explicit.apiKey, dsh ? dsh.apiKey : ''),
+        baseURL: pick(explicit.baseURL, dsh ? dsh.baseURL : ''),
+        visionModel: pick(explicit.visionModel, dsh ? dsh.model : ''),
+      }
+    },
 
     engine() {
       // 工作区根目录下的 video-make-master 作为最后一项候选
       const workspaceCandidates = state.roots().map((root) => join(root, 'video-make-master'))
-      return resolveEngine({ config: state.config, settings: state.settings, workspaceCandidates })
+      return resolveEngine({ config: state.config, settings: state.settings, workspaceCandidates, dshModel: state.dshModel })
     },
 
     /** 授权根目录：DSH 工作区 + 用户在界面里添加的目录 + 插件配置；都没有时退回启动目录。 */
@@ -260,6 +280,7 @@ function buildCommand(body, roots) {
 }
 
 async function stateRoute(state, res) {
+  await state.refreshDshModel()
   const engine = state.engine()
   const roots = state.roots()
   const result = await scan(state, roots)
@@ -285,6 +306,12 @@ async function stateRoute(state, res) {
         baseURL: (isObject(state.settings.model) && state.settings.model.baseURL) || '',
         visionModel: (isObject(state.settings.model) && state.settings.model.visionModel) || '',
         hasKey: Boolean(isObject(state.settings.model) && state.settings.model.apiKey),
+        dsh: {
+          available: Boolean(state.dshModel && state.dshModel.available),
+          provider: (state.dshModel && state.dshModel.provider) || '',
+          model: (state.dshModel && state.dshModel.model) || '',
+          baseURL: (state.dshModel && state.dshModel.baseURL) || '',
+        },
       },
     },
     defaultBase: state.defaultBase(),
@@ -378,6 +405,7 @@ async function projectFileRoute(state, req, res) {
 async function runRoute(state, req, res) {
   const body = await readJson(req)
   if (!isObject(body)) throw fail(400, '请求体必须是 JSON 对象')
+  await state.refreshDshModel()
   const engine = state.engine()
   if (!engine.ok) throw fail(400, '还没有找到 video-make-master 引擎')
   const plan = buildCommand(body, state.roots())
@@ -387,7 +415,7 @@ async function runRoute(state, req, res) {
       args: [engineEntry(engine.dir), plan.cmd, ...plan.args],
       cwd: plan.dir,
       label: `vw ${plan.cmd} ${plan.args.join(' ')}`,
-      env: childEnv(engine.dir, process.env, state.settings.model),
+      env: childEnv(engine.dir, process.env, state.modelConfig()),
     },
   ]
   // 新建工程：确保目标目录的父级存在（目标本身由 vw init 创建）

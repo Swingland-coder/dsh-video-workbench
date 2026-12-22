@@ -36,7 +36,7 @@ export function managedEngineDir(env = process.env) {
  * @param {{config?: object, settings?: object, env?: NodeJS.ProcessEnv, workspaceCandidates?: string[]}} [input]
  * @returns {{ok: boolean, source: string|null, dir: string|null, version: string|null, deps: boolean, tried: Array<{source: string, path: string}>, managed: string}}
  */
-export function resolveEngine({ config, settings, env = process.env, workspaceCandidates = [] } = {}) {
+export function resolveEngine({ config, settings, env = process.env, workspaceCandidates = [], dshModel = null } = {}) {
   const managed = managedEngineDir(env)
   const tried = []
   const add = (source, path) => {
@@ -60,7 +60,7 @@ export function resolveEngine({ config, settings, env = process.env, workspaceCa
       dir,
       version: typeof manifest.version === 'string' ? manifest.version : null,
       deps: engineDepsInstalled(dir),
-      model: modelKeyAvailable(dir, env, settings),
+      model: modelKeyAvailable(dir, env, settings, dshModel),
       tried,
       managed,
     }
@@ -69,9 +69,10 @@ export function resolveEngine({ config, settings, env = process.env, workspaceCa
 }
 
 /** 引擎有没有可用的模型密钥（决定 annotate / see / footage / screens 能不能跑）。 */
-export function modelKeyAvailable(engineDir, env = process.env, settings = null) {
+export function modelKeyAvailable(engineDir, env = process.env, settings = null, dshModel = null) {
   if (typeof env.VW_API_KEY === 'string' && env.VW_API_KEY) return true
   if (settings && typeof settings.model?.apiKey === 'string' && settings.model.apiKey) return true
+  if (dshModel && dshModel.available && dshModel.apiKey) return true
   try {
     const config = readJsonSafe(join(engineDir, 'config.json'), {})
     const local = readJsonSafe(join(engineDir, 'config.local.json'), {})
